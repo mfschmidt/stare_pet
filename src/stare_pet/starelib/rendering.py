@@ -297,6 +297,7 @@ def nifti_mask_to_mesh(mask_img, method="voxel", verbose=False):
 
     method : str, optional
         The method for mesh generation. Must be one of:
+
         - 'voxel': Uses thresholding to create the mesh directly from voxel values.
         - 'marching cubes': Applies the marching cubes algorithm for continuous
           surface generation. Default method is 'voxel'.

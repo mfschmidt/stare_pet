@@ -1,14 +1,13 @@
-.. _autodoc:
+Core classes
+============
 
-.. contents::
+The objects most of the pipeline passes around. Each links to its full
+entry in the :doc:`api`.
 
+.. currentmodule:: stare_pet.starelib
 
-starelib classes
-================
+.. autosummary::
 
-
-.. autoclass:: stare_pet.starelib.timeactivitycurve.TimeActivityCurve
-  :members:
-
-.. autoclass:: stare_pet.starelib.centroid.Centroid
-  :members:
+   timeactivitycurve.TimeActivityCurve
+   centroid.Centroid
+   stare_results.StareResults

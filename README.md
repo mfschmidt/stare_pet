@@ -1,6 +1,6 @@
 # stare_pet
 
-This python-based implementation of Source-to-Target Automated Rotating
+This python-based implementation of Source-to-Target Automatic Rotating
 Estimation (STARE) is based on
 [Bartlett, et al. 2022](https://doi.org/10.1016/j.neuroimage.2022.118901)
 and the original

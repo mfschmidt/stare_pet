@@ -18,54 +18,49 @@ maintainers = [
 license = "MIT"
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "Programming Language :: Python :: 3",
-    "Operating System :: Linux",
     "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
 ]
-keywords = ["PET", ]
+keywords = ["PET", "neuroimaging", "kinetic modeling", "blood-free quantification", "STARE"]
 requires-python = ">=3.12"
 dependencies = [
-    "certifi",
-    "charset-normalizer",
-    "contourpy",
-    "cycler",
-    "fonttools",
     "humanize",
-    "idna",
-    "imageio[ffmpeg]",
-    "joblib",
-    "kiwisolver",
-    "lxml",
+    "imageio[ffmpeg]",  # pyvista's open_movie() in starelib.rendering
     "matplotlib",
     "nibabel",
     "nilearn",
     "numpy",
-    "numpy-stl",
-    "packaging",
     "pandas",
-    "pandas-stubs~=3.0.3",
-    "pillow",
-    "pyparsing",
-    "python-dateutil",
-    "pytz",
     "pyvista[jupyter]",
-    "requests",
     "scikit-learn",
     "scipy",
-    "scipy-stubs~=1.17.1",
     "seaborn",
-    "six",
-    "threadpoolctl",
-    "typing-extensions",
-    "tzdata",
-    "urllib3",
-    "vtk",
 ]
 
 [project.scripts]
 stare = "stare_pet.stare_app:main"
 
-[project_urls]
+[project.urls]
 Homepage = "https://mfschmidt.github.io/stare_pet/"
 Documentation = "https://mfschmidt.github.io/stare_pet/"
 Repository = "https://github.com/mfschmidt/stare_pet/"
+Changelog = "https://mfschmidt.github.io/stare_pet/changelog.html"
+
+[dependency-groups]
+# `uv sync` installs "dev" by default; the Docker image uses --no-dev.
+dev = [
+    "numpy-stl",  # debugging/ scripts and notebooks only
+    "pandas-stubs~=3.0.3",
+    "scipy-stubs~=1.17.1",
+]
+docs = [
+    "sphinx>=8",
+    "sphinx-argparse>=0.5",
+    "sphinx-rtd-theme>=3",
+]
