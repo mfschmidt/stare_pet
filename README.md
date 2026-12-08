@@ -69,8 +69,14 @@ and situation.
     # Create, activate, and set up a python virtual environment.
     python3 -m venv /home/me/.virtualenvs/stare
     source /home/me/.virtualenvs/stare/bin/activate
-    pip install git+https://github.com/mfschmidt/stare_pet.git#egg=stare_pet
+    pip install "stare_pet @ git+https://github.com/mfschmidt/stare_pet.git"
 
+The 3D rendering helpers in `starelib.rendering` are optional and
+not needed to run the pipeline. To include them, install the `render` extra
+(or `notebook` for interactive rendering inside Jupyter):
+
+    pip install "stare_pet[render] @ git+https://github.com/mfschmidt/stare_pet.git"
+ 
     stare sub-01 \
     --input-path /home/me/my_pet_data \
     --output-path /home/me/my_stare_output
@@ -106,6 +112,7 @@ installed, you may additionally install packages to host a jupyter notebook
 and use __stare_pet__ code from there.
 
     pip install notebook jupyter jupyterlab
+    pip install "stare_pet[notebook] @ git+https://github.com/mfschmidt/stare_pet.git"
     cd /home/me/stare_pet
     jupyter lab
 

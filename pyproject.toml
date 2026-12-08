@@ -31,16 +31,30 @@ keywords = ["PET", "neuroimaging", "kinetic modeling", "blood-free quantificatio
 requires-python = ">=3.12"
 dependencies = [
     "humanize",
-    "imageio[ffmpeg]",  # pyvista's open_movie() in starelib.rendering
     "matplotlib",
     "nibabel",
     "nilearn",
     "numpy",
-    "pandas",
-    "pyvista[jupyter]",
+    "pandas>=3.0",
     "scikit-learn",
-    "scipy",
+    "scipy>=1.17",
     "seaborn",
+]
+
+[project.optional-dependencies]
+# 3D rendering can be useful in notebooks or outside of the STARE
+# pipeline, but is not used by the pipeline itself, so the rendering
+# code is optional.
+#    pip install "stare_pet[render]" or
+#    uv sync --extra render
+render = [
+    "imageio[ffmpeg]",  # pyvista's open_movie() writes mp4 through imageio-ffmpeg
+    "pyvista",
+]
+# Interactive rendering inside Jupyter (rendering(..., show_in_notebook=True)).
+notebook = [
+    "stare_pet[render]",
+    "pyvista[jupyter]",
 ]
 
 [project.scripts]

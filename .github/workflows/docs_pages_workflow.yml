@@ -30,8 +30,8 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Install the package and the docs dependency group
-        run: uv sync --no-dev --group docs
+      - name: Install the package, the render extra, and the docs dependency group
+        run: uv sync --no-dev --group docs --extra render
 
       - name: Build HTML
         run: |

@@ -1,10 +1,18 @@
 import numpy as np
-import pyvista as pv
 import nibabel as nib
 import re
 import math
 from scipy.ndimage import center_of_mass
 from pathlib import Path
+
+try:
+    import pyvista as pv
+except ImportError as e:  # pragma: no cover - depends on the install
+    raise ImportError(
+        "stare_pet.starelib.rendering needs the optional 'render' extra. "
+        "Install it with `pip install \"stare_pet[render]\"`."
+        "(or, from a checkout: `uv sync --extra render`)"
+    ) from e
 
 
 def find_clipping_threshold(stare_out_path):
