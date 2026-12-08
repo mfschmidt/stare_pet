@@ -1,0 +1,13 @@
+stare\_pet.starelib.mp\_queues
+==============================
+
+.. automodule:: stare_pet.starelib.mp_queues
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      queue_consumer
+      run_in_mp_queue
+   

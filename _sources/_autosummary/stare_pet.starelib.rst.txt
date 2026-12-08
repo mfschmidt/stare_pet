@@ -1,0 +1,33 @@
+﻿stare\_pet.starelib
+===================
+
+.. automodule:: stare_pet.starelib
+
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   boot_anchor
+   centroid
+   centroid_heuristics
+   clustering
+   colors
+   components
+   error
+   fit_mean_tac
+   fitting_models
+   loader
+   minimize_cost
+   mp_queues
+   partial_volume
+   plotting
+   rendering
+   report
+   results
+   stare_results
+   timeactivitycurve
+   util
+   vascular_correction

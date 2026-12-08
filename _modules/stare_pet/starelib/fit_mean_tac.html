@@ -1,0 +1,322 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.fit_mean_tac &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.fit_mean_tac</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for stare_pet.starelib.fit_mean_tac</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.interpolate</span><span class="w"> </span><span class="kn">import</span> <span class="n">interp1d</span><span class="p">,</span> <span class="n">PchipInterpolator</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.timeactivitycurve</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimeActivityCurve</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.plotting</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_detailed_tacs</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.fitting_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">decay_model</span><span class="p">,</span> <span class="n">find_curve_fits</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_cache</span><span class="p">,</span> <span class="n">to_cache</span>
+
+
+<div class="viewcode-block" id="select_best_fit">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fit_mean_tac.html#stare_pet.starelib.fit_mean_tac.select_best_fit">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">select_best_fit</span><span class="p">(</span><span class="n">fits</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; From any number of curve fits, return the one with the lowest MSE</span>
+
+<span class="sd">        :param Iterable fits: An iterable of (parameters, covariance) tuples</span>
+<span class="sd">        :param bool weighted: To use raw sum of squares, set to False</span>
+<span class="sd">        :returns: the best tuple from within fits</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">cost_term</span> <span class="o">=</span> <span class="s1">&#39;wrms&#39;</span> <span class="k">if</span> <span class="n">weighted</span> <span class="k">else</span> <span class="s1">&#39;rms&#39;</span>
+    <span class="n">best_fit</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">fit</span> <span class="ow">in</span> <span class="n">fits</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">best_fit</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">best_fit</span> <span class="o">=</span> <span class="n">fit</span>
+        <span class="k">elif</span> <span class="n">fit</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cost_term</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">best_fit</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cost_term</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">):</span>
+            <span class="n">best_fit</span> <span class="o">=</span> <span class="n">fit</span>
+
+    <span class="k">return</span> <span class="n">best_fit</span></div>
+
+
+
+<div class="viewcode-block" id="interpolate_full_tac">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fit_mean_tac.html#stare_pet.starelib.fit_mean_tac.interpolate_full_tac">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">interpolate_full_tac</span><span class="p">(</span>
+        <span class="n">actual_tac</span><span class="p">,</span> <span class="n">best_fit</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">tac_name</span><span class="o">=</span><span class="s2">&quot;high res decay model&quot;</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Interpolate pre- and post-peak separately and return combined TAC.</span>
+
+<span class="sd">        Actual time points are sparse and spread out non-linearly, but it</span>
+<span class="sd">        is nice to have smooth curves with evenly spaced points. This function</span>
+<span class="sd">        takes a sparse &#39;actual_tac&#39; and uses interpolation for data points</span>
+<span class="sd">        before the peak, combined with curve fitting from &#39;model&#39; to calculate</span>
+<span class="sd">        points beyond the peak, and puts them all together to create a smooth,</span>
+<span class="sd">        evenly spaced TAC representation of &#39;actual_tac&#39;.</span>
+
+<span class="sd">        :param TimeActivityCurve actual_tac: TAC containing measured data</span>
+<span class="sd">        :param dict best_fit: dict with parameters from fitting decay_model</span>
+<span class="sd">        :param function model: Function used to attain best_fit</span>
+<span class="sd">        :param str tac_name: A name for the returned TAC</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">if</span> <span class="n">best_fit</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="c1"># For debugging comparison:</span>
+    <span class="n">hi_res_tac</span> <span class="o">=</span> <span class="n">actual_tac</span><span class="o">.</span><span class="n">get_uniform_time_curve</span><span class="p">()</span>
+
+    <span class="c1"># Calculate uniform post-peak activity values via prior fit.</span>
+    <span class="n">post_peak_hi_res_fit</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span>
+        <span class="n">hi_res_tac</span><span class="o">.</span><span class="n">post_peak_timepoints</span><span class="p">(),</span> <span class="o">*</span><span class="n">best_fit</span><span class="p">[</span><span class="s1">&#39;parameters&#39;</span><span class="p">]</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Interpolate uniform pre-peak activity values via prior fit.</span>
+    <span class="c1"># pre-peak activity must include one more time point to include the peak.</span>
+    <span class="n">linear_interpolator</span> <span class="o">=</span> <span class="n">interp1d</span><span class="p">(</span>
+        <span class="n">actual_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[:</span><span class="n">actual_tac</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span>
+        <span class="n">actual_tac</span><span class="o">.</span><span class="n">activity</span><span class="p">[:</span><span class="n">actual_tac</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span>
+        <span class="n">fill_value</span><span class="o">=</span><span class="s1">&#39;extrapolate&#39;</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">pre_peak_hi_res_fit</span> <span class="o">=</span> <span class="n">linear_interpolator</span><span class="p">(</span>
+        <span class="n">hi_res_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[:</span><span class="n">hi_res_tac</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Concatenate pre- and post- peak into one full-length TAC</span>
+    <span class="n">hi_res_tac</span><span class="o">.</span><span class="n">activity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span>
+        <span class="n">pre_peak_hi_res_fit</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">post_peak_hi_res_fit</span><span class="p">,</span>
+    <span class="p">])</span>
+    <span class="n">hi_res_tac</span><span class="o">.</span><span class="n">source</span> <span class="o">=</span> <span class="s2">&quot;interpolation&quot;</span>
+    <span class="n">hi_res_tac</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">tac_name</span>
+
+    <span class="c1"># Resample full high-res fit back down to original mid_times.</span>
+    <span class="n">pchip_interpolator</span> <span class="o">=</span> <span class="n">PchipInterpolator</span><span class="p">(</span>
+        <span class="n">hi_res_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span> <span class="n">hi_res_tac</span><span class="o">.</span><span class="n">activity</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">orig_res_tac</span> <span class="o">=</span> <span class="n">TimeActivityCurve</span><span class="p">(</span>
+        <span class="n">timepoints</span><span class="o">=</span><span class="n">actual_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span>
+        <span class="n">activity</span><span class="o">=</span><span class="n">pchip_interpolator</span><span class="p">(</span><span class="n">actual_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">),</span>
+        <span class="n">missing_timepoints</span><span class="o">=</span><span class="n">actual_tac</span><span class="o">.</span><span class="n">missing_timepoints</span><span class="p">,</span>
+        <span class="n">source</span><span class="o">=</span><span class="s2">&quot;decay_model&quot;</span><span class="p">,</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">&quot;original res decay model&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">orig_res_tac</span><span class="p">,</span> <span class="n">hi_res_tac</span></div>
+
+
+
+<div class="viewcode-block" id="html_equation_from_fit">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fit_mean_tac.html#stare_pet.starelib.fit_mean_tac.html_equation_from_fit">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">html_equation_from_fit</span><span class="p">(</span><span class="n">fit</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Return html for an equation representing the best fit parameters.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">best_params</span> <span class="o">=</span> <span class="n">fit</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;parameters&quot;</span><span class="p">)</span>
+    <span class="n">pairs</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">(</span><span class="n">best_params</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">best_params</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+            <span class="p">(</span><span class="n">best_params</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">best_params</span><span class="p">[</span><span class="mi">3</span><span class="p">]),</span>
+            <span class="p">(</span><span class="n">best_params</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">best_params</span><span class="p">[</span><span class="mi">5</span><span class="p">]),</span>
+        <span class="p">],</span>
+        <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pair</span><span class="p">:</span> <span class="n">pair</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+        <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
+    <span class="n">equation</span> <span class="o">=</span> <span class="s2">&quot; + &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span>
+        <span class="s2">&quot;</span><span class="si">{:0.2f}</span><span class="s2">e^{{</span><span class="si">{:0.2f}</span><span class="s2">t}}&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">pair</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">pair</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">pairs</span>
+    <span class="p">])</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;$$</span><span class="si">{</span><span class="n">equation</span><span class="si">}</span><span class="s2">$$ with final wRMSE </span><span class="si">{</span><span class="n">fit</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;wrms&#39;</span><span class="p">)</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2">&quot;</span></div>
+
+
+
+<div class="viewcode-block" id="fit_vascular_mean_tac">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fit_mean_tac.html#stare_pet.starelib.fit_mean_tac.fit_vascular_mean_tac">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fit_vascular_mean_tac</span><span class="p">(</span><span class="n">results</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Fit vascular mean TAC</span>
+
+<span class="sd">        :param StareResults results: An object containing pipeline data</span>
+<span class="sd">        :returns: TAC from weighted model fit</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">logger</span>
+    <span class="n">rpt_sect</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">report</span><span class="o">.</span><span class="n">begin_section</span><span class="p">(</span><span class="s2">&quot;Fit exponential decay model&quot;</span><span class="p">)</span>
+
+    <span class="c1"># -------------------------------------------------------------------------</span>
+    <span class="c1"># Step 3. Correct TACs by extracting the mean signal from each cluster.</span>
+    <span class="c1"># Needs to know about ignored mid-times to weight durations appropriately</span>
+
+    <span class="n">cache_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-3_decay_model_fits.pickle&quot;</span>
+    <span class="n">cached_data</span> <span class="o">=</span> <span class="n">from_cache</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">force</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">cached_data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Fit repeatedly until we have ten successes or complete failure.</span>
+        <span class="c1"># Only fitting decay of activity past the peak - not pre-peak rise</span>
+        <span class="n">successes</span><span class="p">,</span> <span class="n">failures</span> <span class="o">=</span> <span class="n">find_curve_fits</span><span class="p">(</span>
+            <span class="n">decay_model</span><span class="p">,</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="o">.</span><span class="n">post_peak_timepoints</span><span class="p">(),</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="o">.</span><span class="n">post_peak_activity</span><span class="p">(),</span>
+            <span class="n">sigmas</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="o">.</span><span class="n">post_peak_sigmas</span><span class="p">(</span>
+                <span class="n">method</span><span class="o">=</span><span class="s1">&#39;sqrt&#39;</span>
+            <span class="p">),</span>
+            <span class="n">success_limit</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">failure_limit</span><span class="o">=</span><span class="mi">16384</span>
+        <span class="p">)</span>
+        <span class="n">to_cache</span><span class="p">((</span><span class="n">successes</span><span class="p">,</span> <span class="n">failures</span><span class="p">),</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">successes</span><span class="p">,</span> <span class="n">failures</span> <span class="o">=</span> <span class="n">cached_data</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;  loaded cached step 3 decay model fits to save time&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span>
+                <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_fits.pickle&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;wb&quot;</span>
+        <span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">successes</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="p">((</span><span class="n">successes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">successes</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;No fits were found for PVC data. &quot;</span>
+                     <span class="s2">&quot;STARE cannot continue. &quot;</span>
+                     <span class="s2">&quot;The mostly likely problem is a bad cluster selection?&quot;</span><span class="p">)</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+    <span class="n">best_fit</span> <span class="o">=</span> <span class="n">select_best_fit</span><span class="p">(</span><span class="n">successes</span><span class="p">)</span>
+    <span class="n">lores_tac</span><span class="p">,</span> <span class="n">hires_tac</span> <span class="o">=</span> <span class="n">interpolate_full_tac</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="p">,</span> <span class="n">best_fit</span><span class="p">,</span> <span class="n">decay_model</span>
+    <span class="p">)</span>
+    <span class="n">lores_tac</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;decay model fit&quot;</span>
+    <span class="n">lores_tac</span><span class="o">.</span><span class="n">sd</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="o">.</span><span class="n">sd</span>
+
+    <span class="n">fig</span> <span class="o">=</span> <span class="n">plot_detailed_tacs</span><span class="p">([</span><span class="n">lores_tac</span><span class="p">,</span> <span class="n">hires_tac</span><span class="p">])</span>
+    <span class="n">fig_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-3_fits_hi_v_lo.png&quot;</span>
+    <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">fig_name</span><span class="p">)</span>
+    <span class="n">caption</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Decay model fit in high and low resolution&quot;</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_figure</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">fig_name</span><span class="p">,</span> <span class="n">caption</span><span class="p">,</span>
+                        <span class="n">css_class</span><span class="o">=</span><span class="s1">&#39;right_fig&#39;</span><span class="p">)</span>
+
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">successes</span><span class="p">)</span><span class="si">}</span><span class="s2"> curves were successfully fit, &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;amid </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">failures</span><span class="p">)</span><span class="si">}</span><span class="s2"> failures, &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;to the three-level exponential decay model. &quot;</span>
+                      <span class="s2">&quot;The best fit (past the peak) is shown below in &quot;</span>
+                      <span class="s2">&quot;original and high resolution.&quot;</span><span class="p">)</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">html_equation_from_fit</span><span class="p">(</span><span class="n">best_fit</span><span class="p">),</span> <span class="n">css_class</span><span class="o">=</span><span class="s1">&#39;equation&#39;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span>
+                <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_tac_from_fitting.pickle&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;wb&quot;</span>
+        <span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">lores_tac</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span>
+                <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_hires_tac_from_fitting.pickle&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;wb&quot;</span>
+        <span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">hires_tac</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span>
+
+    <span class="c1"># Return the one best, properly weighted, interpolated TAC in original res.</span>
+    <span class="c1"># This can be used to reduce the vascular influence on measured TACs later.</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">fitting_successes</span> <span class="o">=</span> <span class="n">successes</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">fitted_tac</span> <span class="o">=</span> <span class="n">lores_tac</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">fitted_hires_tac</span> <span class="o">=</span> <span class="n">hires_tac</span>
+
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">write_report</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">results</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

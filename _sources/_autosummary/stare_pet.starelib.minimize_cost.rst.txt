@@ -1,0 +1,16 @@
+stare\_pet.starelib.minimize\_cost
+==================================
+
+.. automodule:: stare_pet.starelib.minimize_cost
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      cost_function
+      minimize_cost_function
+      minimize_parameter_cost
+      package_rate_constants
+      worker
+   

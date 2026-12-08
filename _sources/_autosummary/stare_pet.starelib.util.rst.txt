@@ -1,0 +1,41 @@
+stare\_pet.starelib.util
+========================
+
+.. automodule:: stare_pet.starelib.util
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      alternate_selected
+      characterize_mid_times
+      collapse_array_3d
+      collapse_slices_3d
+      combine_volumes_into_4d
+      cos_sim_coef
+      dice_coef
+      dice_similarity
+      explode_4d_into_volumes
+      flatten_4d_to_2d
+      from_cache
+      get_cluster_blobs
+      get_kde_fwhm_points
+      get_mask
+      get_mask_file
+      get_s_i_axis
+      get_s_i_density
+      image_in_millicuries
+      mask_matrix
+      reshape_labels_to_3d
+      stat_str
+      to_cache
+      unflatten_2d_to_4d
+      write_fsl_script
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      StareVolume
+   

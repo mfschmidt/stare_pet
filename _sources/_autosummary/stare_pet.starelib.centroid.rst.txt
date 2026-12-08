@@ -1,0 +1,12 @@
+stare\_pet.starelib.centroid
+============================
+
+.. automodule:: stare_pet.starelib.centroid
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Centroid
+   

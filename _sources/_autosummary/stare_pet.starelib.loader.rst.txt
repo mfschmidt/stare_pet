@@ -1,0 +1,18 @@
+stare\_pet.starelib.loader
+==========================
+
+.. automodule:: stare_pet.starelib.loader
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      gather_data
+      get_4D_data
+      get_individual_volumes
+      get_mid_times
+      get_plasma
+      get_tacs
+      get_tsv_data
+   

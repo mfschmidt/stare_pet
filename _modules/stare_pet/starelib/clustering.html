@@ -1,0 +1,1163 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.clustering &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.clustering</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for stare_pet.starelib.clustering</h1><div class="highlight"><pre>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span><span class="p">,</span> <span class="n">PurePath</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nibabel</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nib</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nilearn</span><span class="w"> </span><span class="kn">import</span> <span class="n">image</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.colors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListedColormap</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.util</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">flatten_4d_to_2d</span><span class="p">,</span> <span class="n">unflatten_2d_to_4d</span><span class="p">,</span> <span class="n">reshape_labels_to_3d</span><span class="p">,</span>
+    <span class="n">collapse_array_3d</span><span class="p">,</span> <span class="n">write_fsl_script</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_cache</span><span class="p">,</span> <span class="n">to_cache</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.centroid</span><span class="w"> </span><span class="kn">import</span> <span class="n">Centroid</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.plotting</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">tacs_to_plottable_dataframe</span><span class="p">,</span> <span class="n">plot_vascular_tacs</span><span class="p">,</span>
+    <span class="n">plot_top_centroids_atlas</span><span class="p">,</span> <span class="n">plot_confetti_score_on_mask_z</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.centroid_heuristics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">find_vascular_centroids</span><span class="p">,</span> <span class="n">likely_irreversible_linear</span><span class="p">,</span>
+    <span class="n">consider_alternate_clusters</span><span class="p">,</span> <span class="n">calculate_spatial_info</span><span class="p">,</span>
+    <span class="n">calculate_k_stability</span><span class="p">,</span> <span class="n">build_similarity</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">decompose_components</span>
+
+
+<div class="viewcode-block" id="make_atlas_and_mask">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.clustering.html#stare_pet.starelib.clustering.make_atlas_and_mask">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">make_atlas_and_mask</span><span class="p">(</span>
+        <span class="n">centroid</span><span class="p">,</span> <span class="n">template_img</span><span class="p">,</span>
+        <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">out_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_desc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">resample_to</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pad_to</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Save a centroid&#39;s cluster as a mask.</span>
+
+<span class="sd">        This function intentionally saves the mask as-is, meaning if</span>
+<span class="sd">        axial slices were cropped, they are still cropped here. In</span>
+<span class="sd">        this version of stare_pet, each mask may or may not overlay</span>
+<span class="sd">        the original PET image correctly.</span>
+
+<span class="sd">    :param Centroid centroid: A Centroid object</span>
+<span class="sd">    :param array labels: Array of labels, some matching the centroid label</span>
+<span class="sd">    :param Nifti1Image template_img: Image to use as a template for mask data</span>
+<span class="sd">    :param Path out_path: If provided, directory for writing out atlas and mask</span>
+<span class="sd">                          Without it, these are not written to disk</span>
+<span class="sd">    :param str file_desc: If provided, filename is overridden</span>
+<span class="sd">    :param logging.logger logger: If provided, write info to this logger</span>
+<span class="sd">    :param resample_to: If provided, resample 3D matrix to this image&#39;s space</span>
+<span class="sd">    :param pad_to: If provided, pad 3D matrix to this image&#39;s space</span>
+<span class="sd">    :return: paths to atlas image and mask image</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logger</span>
+
+    <span class="k">if</span> <span class="n">labels</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">labels</span> <span class="o">=</span> <span class="n">centroid</span><span class="o">.</span><span class="n">labels</span>
+
+    <span class="c1"># Shape the voxel labels into a 3d matrix to match the template image.</span>
+    <span class="n">target_img</span> <span class="o">=</span> <span class="n">template_img</span>
+    <span class="n">cluster_atlas_data</span> <span class="o">=</span> <span class="n">reshape_labels_to_3d</span><span class="p">(</span>
+        <span class="n">labels</span><span class="p">,</span> <span class="n">template_img</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="c1"># Handle resampling, if requested</span>
+    <span class="k">if</span> <span class="n">resample_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">target_img</span> <span class="o">=</span> <span class="n">resample_to</span>
+        <span class="c1"># First, create an image in native cluster resolution,</span>
+        <span class="c1"># which is possibly down-sampled from the original</span>
+        <span class="n">cluster_atlas_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span>
+            <span class="n">cluster_atlas_data</span><span class="p">,</span> <span class="n">template_img</span><span class="o">.</span><span class="n">affine</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="c1"># Then resample it to the original space,</span>
+        <span class="c1"># which may still be cropped from the original</span>
+        <span class="n">cluster_atlas_data</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">resample_img</span><span class="p">(</span>
+            <span class="n">cluster_atlas_img</span><span class="p">,</span> <span class="n">target_affine</span><span class="o">=</span><span class="n">resample_to</span><span class="o">.</span><span class="n">affine</span><span class="p">,</span>
+            <span class="n">interpolation</span><span class="o">=</span><span class="s1">&#39;nearest&#39;</span><span class="p">,</span> <span class="n">target_shape</span><span class="o">=</span><span class="n">resample_to</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span>
+            <span class="n">force_resample</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">copy_header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span>
+
+    <span class="c1"># If requested, add back the cropped axial slices</span>
+    <span class="k">if</span> <span class="n">pad_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">target_img</span> <span class="o">=</span> <span class="n">pad_to</span>
+        <span class="n">pad_inferior</span> <span class="o">=</span> <span class="n">pad_to</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">cluster_atlas_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+        <span class="n">replacement_slices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">cluster_atlas_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">cluster_atlas_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+             <span class="n">pad_inferior</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="c1"># It is important to add replacement slices first, followed by atlas</span>
+        <span class="c1"># I-S coordinates in this array are from inferior 0 to + superior</span>
+        <span class="n">cluster_atlas_data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">replacement_slices</span><span class="p">,</span> <span class="n">cluster_atlas_data</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">2</span>
+        <span class="p">)</span>
+
+    <span class="c1"># Build an atlas and a mask, based on these labels.</span>
+    <span class="c1"># noinspection PyTypeChecker</span>
+    <span class="n">cluster_atlas_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">cluster_atlas_data</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
+        <span class="n">affine</span><span class="o">=</span><span class="n">target_img</span><span class="o">.</span><span class="n">affine</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="n">target_img</span><span class="o">.</span><span class="n">header</span>
+    <span class="p">)</span>
+    <span class="n">cluster_atlas_img</span><span class="o">.</span><span class="n">update_header</span><span class="p">()</span>
+    <span class="c1"># noinspection PyTypeChecker</span>
+    <span class="n">cluster_mask_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">cluster_atlas_data</span> <span class="o">==</span> <span class="n">centroid</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
+        <span class="n">affine</span><span class="o">=</span><span class="n">target_img</span><span class="o">.</span><span class="n">affine</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="n">target_img</span><span class="o">.</span><span class="n">header</span>
+    <span class="p">)</span>
+    <span class="n">cluster_mask_img</span><span class="o">.</span><span class="n">update_header</span><span class="p">()</span>
+
+    <span class="c1"># Write out images if they don&#39;t already exist.</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="n">centroid</span><span class="o">.</span><span class="n">k</span>
+    <span class="n">label</span> <span class="o">=</span> <span class="n">centroid</span><span class="o">.</span><span class="n">label</span>
+    <span class="n">space</span> <span class="o">=</span> <span class="s2">&quot;_orig&quot;</span> <span class="k">if</span> <span class="n">pad_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
+    <span class="n">atlas_filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;cluster_k-</span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">_atlas</span><span class="si">{</span><span class="n">space</span><span class="si">}</span><span class="s2">.nii.gz&quot;</span>
+    <span class="n">mask_filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;cluster_k-</span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">_label-</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">_mask</span><span class="si">{</span><span class="n">space</span><span class="si">}</span><span class="s2">.nii.gz&quot;</span>
+    <span class="k">if</span> <span class="n">file_desc</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Override the default file names</span>
+        <span class="n">atlas_filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;cluster_</span><span class="si">{</span><span class="n">file_desc</span><span class="si">}</span><span class="s2">_atlas</span><span class="si">{</span><span class="n">space</span><span class="si">}</span><span class="s2">.nii.gz&quot;</span>
+        <span class="n">mask_filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;cluster_</span><span class="si">{</span><span class="n">file_desc</span><span class="si">}</span><span class="s2">_mask</span><span class="si">{</span><span class="n">space</span><span class="si">}</span><span class="s2">.nii.gz&quot;</span>
+    <span class="k">if</span> <span class="n">out_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Made atlas &amp; mask for k=</span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">, label=</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">cluster_atlas_img</span><span class="p">,</span> <span class="n">cluster_mask_img</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">out_path</span> <span class="o">/</span> <span class="n">atlas_filename</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">nib</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">cluster_atlas_img</span><span class="p">,</span> <span class="n">out_path</span> <span class="o">/</span> <span class="n">atlas_filename</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">out_path</span> <span class="o">/</span> <span class="n">mask_filename</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">nib</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">cluster_mask_img</span><span class="p">,</span> <span class="n">out_path</span> <span class="o">/</span> <span class="n">mask_filename</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Made and saved atlas &amp; mask for k=</span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">, &quot;</span>
+                     <span class="sa">f</span><span class="s2">&quot;label=</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out_path</span> <span class="o">/</span> <span class="n">atlas_filename</span><span class="p">,</span> <span class="n">out_path</span> <span class="o">/</span> <span class="n">mask_filename</span></div>
+
+
+
+<div class="viewcode-block" id="best_of">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.clustering.html#stare_pet.starelib.clustering.best_of">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">best_of</span><span class="p">(</span><span class="n">centroids</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Return the centroid labeled best_overall from centroids.</span>
+
+<span class="sd">        :param list centroids: A list of Centroid objects</span>
+
+<span class="sd">        :return: Centroid object labeled &quot;best_overall&quot;</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">centroids</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">centroid</span> <span class="ow">in</span> <span class="n">centroids</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">centroid</span><span class="o">.</span><span class="n">best_overall</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">centroid</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">centroids</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">two_tuple</span><span class="p">,</span> <span class="n">centroid</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">centroid</span><span class="o">.</span><span class="n">best_overall</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">centroid</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Expected list or dict for centroids, &quot;</span>
+                         <span class="sa">f</span><span class="s2">&quot;got </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">centroids</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="save_centroid_masks">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.clustering.html#stare_pet.starelib.clustering.save_centroid_masks">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">save_centroid_masks</span><span class="p">(</span><span class="n">centroids</span><span class="p">,</span> <span class="n">fits</span><span class="p">,</span> <span class="n">output_path</span><span class="p">,</span> <span class="n">current_template</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                        <span class="n">resample_to_template</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Save centroid masks to disk, return the best one</span>
+
+<span class="sd">        :param dict centroids: dict of Centroid objects to write to disk</span>
+<span class="sd">        :param dict fits: k-means fit results for extracting labels</span>
+<span class="sd">        :param Path output_path: The path for writing out masks</span>
+<span class="sd">        :param Nifti1Image current_template: An image in cropped cluster space</span>
+<span class="sd">        :param int step: Step 1 or 2 clustering</span>
+<span class="sd">        :param Nifti1Image resample_to_template: Resample clusters to this space</span>
+<span class="sd">        :param logging.logger logger: write output to logger if available</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logger</span>
+
+    <span class="c1"># Specifying out_path causes masks to be written to disk.</span>
+    <span class="k">if</span> <span class="n">output_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">mask_path</span> <span class="o">=</span> <span class="n">output_path</span> <span class="o">/</span> <span class="s2">&quot;masks&quot;</span>
+        <span class="n">mask_path</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">centroid</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">centroid</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;likely_vascular&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+                <span class="n">this_mask_path</span> <span class="o">=</span> <span class="n">mask_path</span> <span class="o">/</span> <span class="s2">&quot;vascular&quot;</span>
+            <span class="k">elif</span> <span class="n">centroid</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;likely_irreversible&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+                <span class="n">this_mask_path</span> <span class="o">=</span> <span class="n">mask_path</span> <span class="o">/</span> <span class="s2">&quot;irreversible&quot;</span>
+            <span class="k">elif</span> <span class="n">centroid</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;likely_noise&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+                <span class="n">this_mask_path</span> <span class="o">=</span> <span class="n">mask_path</span> <span class="o">/</span> <span class="s2">&quot;noise&quot;</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">this_mask_path</span> <span class="o">=</span> <span class="n">mask_path</span> <span class="o">/</span> <span class="s2">&quot;other&quot;</span>
+            <span class="n">this_mask_path</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">atlas_nifti_file_path</span><span class="p">,</span> <span class="n">mask_nifti_file_path</span> <span class="o">=</span> <span class="n">make_atlas_and_mask</span><span class="p">(</span>
+                <span class="n">centroid</span><span class="p">,</span> <span class="n">current_template</span><span class="p">,</span>
+                <span class="n">labels</span><span class="o">=</span><span class="n">centroid</span><span class="o">.</span><span class="n">labels</span> <span class="k">if</span> <span class="n">centroid</span><span class="o">.</span><span class="n">labels</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">fits</span><span class="p">[</span><span class="n">centroid</span><span class="o">.</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">labels_</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="n">out_path</span><span class="o">=</span><span class="n">this_mask_path</span><span class="p">,</span>
+                <span class="n">resample_to</span><span class="o">=</span><span class="n">resample_to_template</span><span class="p">,</span>
+                <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="s2">&quot;confetti_data&quot;</span> <span class="ow">in</span> <span class="n">centroid</span><span class="o">.</span><span class="n">features</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">centroid</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;confetti_score&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">title</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> (no score)&quot;</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">title</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;confetti_score&#39;</span><span class="p">)</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2">&quot;</span>
+                <span class="n">fig_confetti</span><span class="p">,</span> <span class="n">axes_confetti</span> <span class="o">=</span> <span class="n">plot_confetti_score_on_mask_z</span><span class="p">(</span>
+                    <span class="n">centroid</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;confetti_data&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="n">fig_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;cluster_k-</span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">k</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">_label-</span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">label</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">_confetti_scores.png&quot;</span>
+                <span class="k">if</span> <span class="n">fig_confetti</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">fig_confetti</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">this_mask_path</span> <span class="o">/</span> <span class="n">fig_file</span><span class="p">)</span>
+            <span class="n">background_template</span> <span class="o">=</span> <span class="n">current_template</span>
+            <span class="k">if</span> <span class="n">resample_to_template</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">background_template</span> <span class="o">=</span> <span class="n">resample_to_template</span>
+            <span class="n">filename</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">output_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_step-1_&quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;k-</span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">k</span><span class="si">}</span><span class="s2">_label-</span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">_&quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;vascular_cluster_mask.png&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">step</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">fig</span> <span class="o">=</span> <span class="n">plot_top_centroids_atlas</span><span class="p">(</span>
+                    <span class="n">nib</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">mask_nifti_file_path</span><span class="p">),</span> <span class="kc">None</span><span class="p">,</span> <span class="n">background_template</span><span class="p">,</span>
+                    <span class="n">color_map</span><span class="o">=</span><span class="n">ListedColormap</span><span class="p">([</span><span class="s1">&#39;orange&#39;</span><span class="p">,</span> <span class="s1">&#39;red&#39;</span><span class="p">,</span> <span class="p">]),</span>
+                    <span class="n">title</span><span class="o">=</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span>
+                        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">output_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">:&quot;</span><span class="p">,</span>
+                        <span class="sa">f</span><span class="s2">&quot;step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">. orange. </span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">k</span><span class="si">}</span><span class="s2">&quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;, peak </span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">peak_value</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2"> &quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;@ t # </span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">peak_index</span><span class="si">}</span><span class="s2">&quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">voxel_count</span><span class="si">}</span><span class="s2"> voxels)&quot;</span><span class="p">,</span>
+                    <span class="p">]),</span>
+                <span class="p">)</span>
+                <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">this_mask_path</span> <span class="o">/</span> <span class="n">filename</span><span class="p">)</span>
+                <span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">step</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="n">fig</span> <span class="o">=</span> <span class="n">plot_top_centroids_atlas</span><span class="p">(</span>
+                    <span class="kc">None</span><span class="p">,</span> <span class="n">nib</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">mask_nifti_file_path</span><span class="p">),</span> <span class="n">background_template</span><span class="p">,</span>
+                    <span class="n">color_map</span><span class="o">=</span><span class="n">ListedColormap</span><span class="p">([</span><span class="s1">&#39;orange&#39;</span><span class="p">,</span> <span class="s1">&#39;red&#39;</span><span class="p">,</span> <span class="p">]),</span>
+                    <span class="n">title</span><span class="o">=</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span>
+                        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">output_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">:&quot;</span><span class="p">,</span>
+                        <span class="sa">f</span><span class="s2">&quot;step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">. red. </span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">k</span><span class="si">}</span><span class="s2">&quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;, peak </span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">peak_value</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2"> &quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;@ t # </span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">peak_index</span><span class="si">}</span><span class="s2"> &quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">centroid</span><span class="o">.</span><span class="n">voxel_count</span><span class="si">}</span><span class="s2"> voxels)&quot;</span><span class="p">,</span>
+                    <span class="p">]),</span>
+                <span class="p">)</span>
+                <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">this_mask_path</span> <span class="o">/</span> <span class="n">filename</span><span class="p">)</span>
+                <span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="tabulate_centroids">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.clustering.html#stare_pet.starelib.clustering.tabulate_centroids">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">tabulate_centroids</span><span class="p">(</span><span class="n">centroids</span><span class="p">,</span> <span class="n">added_columns</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Make a table of all centroid information as a dataframe.</span>
+
+<span class="sd">    :param centroids: an iterable of Centroid objects to describe</span>
+<span class="sd">    :param added_columns: a dict of name: value pairs to add to the table</span>
+
+<span class="sd">    :returns: a dataframe with each centroid described in each row</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">centroid_rows</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">centroid</span> <span class="ow">in</span> <span class="n">centroids</span><span class="p">:</span>
+        <span class="n">centroid_rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">centroid</span><span class="o">.</span><span class="n">to_dict</span><span class="p">())</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">centroid_rows</span><span class="p">)</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">drop</span><span class="p">([</span><span class="s2">&quot;timepoints&quot;</span><span class="p">,</span> <span class="s2">&quot;activity&quot;</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">added_columns</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">added_columns</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">df</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+    <span class="k">return</span> <span class="n">df</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;k&#39;</span><span class="p">,</span> <span class="s1">&#39;label&#39;</span><span class="p">,</span> <span class="p">])</span></div>
+
+
+
+<span class="c1"># If we were asked explicitly to use an alternative cluster, do so.</span>
+<div class="viewcode-block" id="override_cluster">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.clustering.html#stare_pet.starelib.clustering.override_cluster">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">override_cluster</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">centroids</span><span class="p">,</span> <span class="n">rpt_sect</span><span class="p">,</span> <span class="n">pet_4d_img</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Override the k-means auto-selection with a new cluster.</span>
+
+<span class="sd">        It&#39;s debatable whether this should prevent clustering from running.</span>
+<span class="sd">        It currently depends on copying things from the calculated centroid</span>
+<span class="sd">        so it must run after k-means.</span>
+
+<span class="sd">        :param results: Results object containing all STARE data</span>
+<span class="sd">        :param step: step number to use</span>
+<span class="sd">        :param centroids: dict of centroids</span>
+<span class="sd">        :param rpt_sect: Report section to add log messages to</span>
+<span class="sd">        :param pet_4d_img: PET 4D image to use for clustering</span>
+<span class="sd">        :returns: centroid, data, path to a Nifti image of the mask</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">new_mask_path</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">step</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">override_step_1_cluster</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># Not overriding the step 1 cluster</span>
+            <span class="k">return</span>
+        <span class="n">new_mask_path</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">override_step_1_cluster</span>
+    <span class="k">if</span> <span class="n">step</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">override_step_1_cluster</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># Not overriding the step 2 cluster</span>
+            <span class="k">return</span>
+        <span class="n">new_mask_path</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">override_step_2_cluster</span>
+
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2"> cluster overridden by external mask&quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;, &#39;</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">new_mask_path</span><span class="p">)</span><span class="si">}</span><span class="s2">&#39;.&quot;</span><span class="p">)</span>
+
+    <span class="n">results</span><span class="o">.</span><span class="n">best_vascular_mask_path</span><span class="p">[</span><span class="n">step</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_mask_path</span>
+    <span class="n">_manual_centroid</span><span class="p">,</span> <span class="n">_manual_data</span> <span class="o">=</span> <span class="n">fake_centroid_from_mask</span><span class="p">(</span>
+        <span class="n">new_mask_path</span><span class="p">,</span> <span class="n">best_of</span><span class="p">(</span><span class="n">centroids</span><span class="p">),</span> <span class="n">pet_4d_img</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">_manual_centroid</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Overridden best step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2"> centroid&quot;</span>
+    <span class="c1"># _best_cluster_as_image = nib.nifti1.Nifti1Image(</span>
+    <span class="c1">#     _manual_data, affine=pet_4d_img.affine,</span>
+    <span class="c1"># )</span>
+    <span class="c1"># Delete the cache file for step two. We&#39;re overriding it.</span>
+    <span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cache_path</span> <span class="o">/</span>
+     <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_k_step-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">_centroids_and_fits.pickle&quot;</span>
+     <span class="p">)</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="c1"># Keep the old cluster, but take away its &#39;best_overall&#39; flag.</span>
+    <span class="n">best_of</span><span class="p">(</span><span class="n">centroids</span><span class="p">)</span><span class="o">.</span><span class="n">best_overall</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="c1"># Add the new cluster, and flag it as the &#39;best_overall&#39;.</span>
+    <span class="n">_manual_centroid</span><span class="o">.</span><span class="n">best_overall</span> <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="c1"># 1 and 1 are hard-coded into fake_centroid_from_mask because there will</span>
+    <span class="c1"># never be a k==1. And there should never be multiple overridden centroids.</span>
+    <span class="c1"># (1, 1) indicates this centroid did not come from k-means.</span>
+    <span class="n">centroids</span><span class="p">[(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span> <span class="o">=</span> <span class="n">_manual_centroid</span>
+
+    <span class="k">return</span></div>
+
+
+
+<div class="viewcode-block" id="post_process_clusters">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.clustering.html#stare_pet.starelib.clustering.post_process_clusters">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">post_process_clusters</span><span class="p">(</span>
+        <span class="n">centroids</span><span class="p">,</span>
+        <span class="n">k_means_model_fits</span><span class="p">,</span>
+        <span class="n">pet_4d_img</span><span class="p">,</span>
+        <span class="n">results</span><span class="p">,</span>
+        <span class="n">step</span><span class="p">,</span>
+        <span class="n">rpt_sect</span><span class="p">,</span>
+        <span class="n">logger</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; After k-means, handle any additional processing before use.</span>
+
+<span class="sd">    :param centroids: A dict of all centroid objects, vascular centroids</span>
+<span class="sd">        will be separated from the rest before expensive computations.</span>
+<span class="sd">    :param k_means_model_fits: results from the k-means processing</span>
+<span class="sd">    :param pet_4d_img: The 4D PET image,</span>
+<span class="sd">            may differ from the image in results due to cropping and resampling</span>
+<span class="sd">    :param results: The giant omni-object with project global data</span>
+<span class="sd">    :param step: Is this step 1 or step 2 clustering?</span>
+<span class="sd">    :param rpt_sect: The report section for writing lines</span>
+<span class="sd">    :param logger: A logging object for console and log output</span>
+<span class="sd">    :return: A dict of centroids, may point to different centroids than inputs</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># If asked, override the k-means decision. Centroids are modified in place.</span>
+    <span class="n">override_cluster</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">centroids</span><span class="p">,</span> <span class="n">rpt_sect</span><span class="p">,</span> <span class="n">pet_4d_img</span><span class="p">)</span>
+
+    <span class="c1"># If we were asked not to post-process (--ignore-spatial-info),</span>
+    <span class="c1"># just pass the centroids right back unmodified.</span>
+    <span class="c1"># But other flags will override this.</span>
+    <span class="k">if</span> <span class="p">(</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">ignore_spatial_info</span> <span class="ow">and</span>
+            <span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">reduce_step_one_sparsity</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">and</span>
+            <span class="p">(</span><span class="ow">not</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">consider_alternate_step_one_cluster</span><span class="p">)</span> <span class="ow">and</span>
+            <span class="p">(</span><span class="ow">not</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">drop_confetti_patterns_step_2</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  &gt; Step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">: Centroids were not post-processed.&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">centroids</span>  <span class="c1"># untouched</span>
+
+    <span class="c1"># If execution gets here,</span>
+    <span class="c1"># we are not ignoring SI if step 1 (the default);</span>
+    <span class="c1"># and we are utilizing SI if step 2 (NOT the default).</span>
+    <span class="c1"># We may have an overridden cluster that we should not exclude.</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  &gt; Step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">: Considering spatial information for post-processing&quot;</span><span class="p">)</span>
+
+    <span class="c1"># We really don&#39;t care about non-vascular centroids,</span>
+    <span class="c1"># but we track them all so we can put them back together</span>
+    <span class="c1"># after replacing vascular centroids with new ones including spatial info.</span>
+    <span class="n">vascular_centroids</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;likely_vascular&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+    <span class="p">}</span>
+    <span class="c1"># vascular_centroids = [</span>
+    <span class="c1">#     c for c in centroids</span>
+    <span class="c1">#     if c.features.get(&quot;likely_vascular&quot;, False)</span>
+    <span class="c1"># ]</span>
+    <span class="c1"># other_centroids = [c for c in centroids if c not in vascular_centroids]</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  &gt; Step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">)</span><span class="si">}</span><span class="s2"> vascular centroids&quot;</span><span class="p">)</span>
+
+    <span class="c1"># To calculate debug/spatial info, each centroid needs to carry a</span>
+    <span class="c1"># reference to its 1-based labels. But only the &#39;best_in_k&#39; centroids</span>
+    <span class="c1"># were previously paired with their labels. We don&#39;t want to save 200</span>
+    <span class="c1"># identical copies of multi-GB images in the Results object.</span>
+    <span class="c1"># But we need to pair labels w/vascular clusters to calculate_spatial_info.</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">vascular_centroids</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">a</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">labels</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">labels</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,))</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;C </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">k</span><span class="si">}</span><span class="s2"> labels </span><span class="si">{</span><span class="n">a</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">labels</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># We&#39;d never find an overridden cluster&#39;s labels</span>
+            <span class="n">c</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="n">k_means_model_fits</span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">labels_</span> <span class="o">+</span> <span class="mi">1</span>
+
+    <span class="c1"># Send centroids off to be run in multiple processes</span>
+    <span class="n">vascular_centroids</span> <span class="o">=</span> <span class="n">calculate_spatial_info</span><span class="p">(</span>
+        <span class="n">vascular_centroids</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">logger</span><span class="p">,</span> <span class="n">num_cpus</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">num_cpus</span>
+    <span class="p">)</span>
+
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;  &gt; Calculating centroid similarity and k-stability&quot;</span><span class="p">)</span>
+    <span class="n">sim_mat</span> <span class="o">=</span> <span class="n">build_similarity</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">)</span>
+    <span class="n">calculate_k_stability</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">,</span> <span class="n">sim_mat</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">step</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">and</span>
+            <span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">reduce_step_one_sparsity</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  &gt; Considering alternate clusters for step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="c1"># Make a copy of the current best centroid,</span>
+        <span class="c1"># and modify the copy to remove the smallest blobs.</span>
+        <span class="c1"># Then re-calculate spatial info and continue with it.</span>
+        <span class="n">original_best_centroid</span> <span class="o">=</span> <span class="n">best_of</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">)</span>
+        <span class="n">new_mask</span> <span class="o">=</span> <span class="n">original_best_centroid</span><span class="o">.</span><span class="n">mask_in_3d</span><span class="p">(</span>
+            <span class="n">sparsity_threshold</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">reduce_step_one_sparsity</span><span class="p">,</span>
+            <span class="n">logger</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">new_best_centroid</span><span class="p">,</span> <span class="n">new_manual_data</span> <span class="o">=</span> <span class="n">fake_centroid_from_mask</span><span class="p">(</span>
+            <span class="n">new_mask</span><span class="p">,</span> <span class="n">original_best_centroid</span><span class="p">,</span> <span class="n">pet_4d_img</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">reduced_ratio</span> <span class="o">=</span> <span class="n">new_best_centroid</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;reduced_ratio&#39;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+        <span class="n">new_best_centroid</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">original_best_centroid</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">reduced_ratio</span><span class="si">:</span><span class="s2">0.0%</span><span class="si">}</span><span class="s2"> reduced)&quot;</span>
+        <span class="p">)</span>
+        <span class="n">new_best_centroid</span><span class="o">.</span><span class="n">source</span> <span class="o">=</span> <span class="s2">&quot;sparsity reduction&quot;</span>
+        <span class="c1"># best_cluster_as_image = nib.nifti1.Nifti1Image(</span>
+        <span class="c1">#     new_manual_data, affine=pet_4d_img.affine,</span>
+        <span class="c1"># )</span>
+        <span class="c1"># The former champion has been displaced. :-(</span>
+        <span class="n">original_best_centroid</span><span class="o">.</span><span class="n">best_overall</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="c1"># Provide a key for the plotter to include this TAC, too.</span>
+        <span class="n">original_best_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;former_champion&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">vascular_centroids</span><span class="p">[(</span><span class="n">new_best_centroid</span><span class="o">.</span><span class="n">k</span><span class="p">,</span> <span class="n">new_best_centroid</span><span class="o">.</span><span class="n">label</span><span class="p">)]</span> <span class="o">=</span> <span class="n">new_best_centroid</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  &gt; Not reducing sparsity for step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># If spatial information convinces us to abandon our original k-means</span>
+    <span class="c1"># cluster selection, override it with a new one.</span>
+    <span class="c1"># Pass all centroids so it can report the ratio of vascular/all</span>
+    <span class="k">if</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">step</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">and</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">consider_alternate_step_one_cluster</span>
+    <span class="p">):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  &gt; Considering (but not deploying) alternate clusters for step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">alt_centroid</span><span class="p">,</span> <span class="n">alt_cluster_html</span> <span class="o">=</span> <span class="n">consider_alternate_clusters</span><span class="p">(</span>
+            <span class="n">vascular_centroids</span><span class="p">,</span> <span class="n">k_means_model_fits</span><span class="p">,</span> <span class="n">pet_4d_img</span><span class="p">,</span>
+            <span class="n">verbose</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">verbose</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">alt_cluster_html</span><span class="p">:</span>
+            <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">alt_centroid</span><span class="p">:</span>
+            <span class="c1"># Ensure the cluster is available for use in future overrides.</span>
+            <span class="n">make_atlas_and_mask</span><span class="p">(</span>
+                <span class="n">alt_centroid</span><span class="p">,</span> <span class="n">image</span><span class="o">.</span><span class="n">mean_img</span><span class="p">(</span><span class="n">pet_4d_img</span><span class="p">),</span>
+                <span class="n">out_path</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cluster_path</span><span class="p">,</span>
+                <span class="n">file_desc</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;step-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">_override&quot;</span><span class="p">,</span>
+                <span class="c1"># resample_to=crop_3d_pet_img if data_are_resampled else None,</span>
+                <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+                <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  &gt; Not considering alternate clusters for step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Vascular centroids have been filled in with spatial information.</span>
+    <span class="c1"># We need to retain that by replacing original empty vascular centroids.</span>
+    <span class="n">centroids</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">sim_mat</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;dice_step_</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">.csv&quot;</span><span class="p">)</span>
+        <span class="c1"># noinspection PyTypeChecker</span>
+        <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span>
+            <span class="n">centroids</span><span class="p">,</span>
+            <span class="nb">open</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;step-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">_centroids.pickle&quot;</span><span class="p">,</span> <span class="s2">&quot;wb&quot;</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">centroids</span></div>
+
+
+
+<div class="viewcode-block" id="load_or_calculate_clusters">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.clustering.html#stare_pet.starelib.clustering.load_or_calculate_clusters">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_or_calculate_clusters</span><span class="p">(</span>
+        <span class="n">results</span><span class="p">,</span> <span class="n">cluster_function</span><span class="p">,</span> <span class="n">source_4d_image</span><span class="p">,</span> <span class="n">mask_image</span><span class="p">,</span> <span class="n">ks</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">report_section</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Treat data as either 4D Nifti1Image or 2D array</span>
+
+<span class="sd">        :param results: Results object</span>
+<span class="sd">        :param cluster_function: function that takes k and label as input and</span>
+<span class="sd">        :param source_4d_image: 4D PET activity image,</span>
+<span class="sd">            may differ from the image in results due to cropping and resampling</span>
+<span class="sd">        :param mask_image: 3D binary mask image,</span>
+<span class="sd">            for step 2 clustering, only values within the mask should be used</span>
+<span class="sd">        :param ks: list of k values for running repeated k-means</span>
+<span class="sd">        :param step: Which step in two-step k-means, 1 or 2</span>
+<span class="sd">        :param report_section: Part of the report we can write to</span>
+<span class="sd">        :param logger: where to stream info/debug/warnings</span>
+<span class="sd">        :return: dict containing several results</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logger</span>
+
+    <span class="c1"># If prior models were saved to disk, load them rather than running.</span>
+    <span class="n">cache_file</span> <span class="o">=</span> <span class="s2">&quot;sub-</span><span class="si">{}</span><span class="s2">_step-1-</span><span class="si">{}</span><span class="s2">_centroids_and_fits.pickle&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span> <span class="n">step</span>
+    <span class="p">)</span>
+    <span class="n">cached_data</span> <span class="o">=</span> <span class="n">from_cache</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">force</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">cached_data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Originally, &quot;keep_confetti=results.args.keep_confetti_pattern&quot;</span>
+        <span class="c1"># was passed to cluster_function. But we want to do this differently</span>
+        <span class="c1"># for step one and two. So we&#39;ll try this a new way.</span>
+        <span class="n">keep_confetti</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># by default, overridden by either of 2 steps</span>
+        <span class="k">if</span> <span class="n">step</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="c1"># If we ignore spatial info, keep the confetti patterns</span>
+            <span class="n">keep_confetti</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">keep_confetti_patterns_step_1</span>
+        <span class="k">elif</span> <span class="n">step</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="c1"># If we utilize spatial info, drop the confetti patterns</span>
+            <span class="n">keep_confetti</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">drop_confetti_patterns_step_2</span>
+        <span class="c1"># Calculate the clusters via k-means with multiprocessing</span>
+        <span class="c1"># K-Means will get very verbose, so only turn that on for debugging.</span>
+        <span class="n">verbosity_value</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="k">else</span> <span class="mi">0</span>
+        <span class="n">all_centroids</span><span class="p">,</span> <span class="n">model_fits</span> <span class="o">=</span> <span class="n">cluster_function</span><span class="p">(</span>
+            <span class="n">source_4d_image</span><span class="p">,</span> <span class="n">mask_image</span><span class="p">,</span>
+            <span class="n">ks</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span>
+            <span class="n">mid_times</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">mid_times</span><span class="p">,</span>
+            <span class="n">num_cpus</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">num_cpus</span><span class="p">,</span>
+            <span class="n">keep_confetti</span><span class="o">=</span><span class="n">keep_confetti</span><span class="p">,</span>
+            <span class="n">verbose</span><span class="o">=</span><span class="n">verbosity_value</span><span class="p">,</span>
+            <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Replace all_centroids with a similar list, but tweaked and filled in</span>
+        <span class="n">all_centroids</span> <span class="o">=</span> <span class="n">post_process_clusters</span><span class="p">(</span>
+            <span class="n">all_centroids</span><span class="p">,</span> <span class="n">model_fits</span><span class="p">,</span> <span class="n">source_4d_image</span><span class="p">,</span> <span class="n">results</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span>
+            <span class="n">report_section</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Save the results, so we can just load them if there&#39;s a next time.</span>
+        <span class="n">to_cache</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">all_centroids</span><span class="p">,</span> <span class="n">model_fits</span><span class="p">),</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">cache_file</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="p">(</span><span class="n">all_centroids</span><span class="p">,</span> <span class="n">model_fits</span><span class="p">)</span> <span class="o">=</span> <span class="n">cached_data</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  loaded cached step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2"> k-means to save time&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Generate the masked data, with only the best centroid&#39;s data from step 1.</span>
+    <span class="c1"># TODO: I&#39;m doing this several times. See if I can just cache it while finding centroids.</span>
+    <span class="n">best_centroid</span> <span class="o">=</span> <span class="n">best_of</span><span class="p">(</span><span class="n">all_centroids</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">best_centroid</span><span class="o">.</span><span class="n">labels</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">best_centroid</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="n">model_fits</span><span class="p">[</span><span class="n">best_centroid</span><span class="o">.</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">labels_</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">top_cluster_mask</span> <span class="o">=</span> <span class="p">(</span><span class="n">best_centroid</span><span class="o">.</span><span class="n">labels</span> <span class="o">==</span> <span class="n">best_centroid</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
+    <span class="n">pet_2d_data</span> <span class="o">=</span> <span class="n">flatten_4d_to_2d</span><span class="p">(</span><span class="n">source_4d_image</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">(),</span> <span class="n">zxy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">best_centroid_masked_data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">pet_2d_data</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="n">best_centroid_masked_data</span><span class="p">[</span><span class="n">top_cluster_mask</span><span class="p">]</span> <span class="o">=</span> <span class="n">pet_2d_data</span><span class="p">[</span><span class="n">top_cluster_mask</span><span class="p">,</span> <span class="p">:]</span>
+
+    <span class="c1"># Return atlas and mask in down-sampled space if we down-sampled</span>
+    <span class="n">best_atlas</span><span class="p">,</span> <span class="n">best_mask</span> <span class="o">=</span> <span class="n">make_atlas_and_mask</span><span class="p">(</span>
+        <span class="n">best_centroid</span><span class="p">,</span> <span class="n">image</span><span class="o">.</span><span class="n">mean_img</span><span class="p">(</span><span class="n">source_4d_image</span><span class="p">,</span> <span class="n">copy_header</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+        <span class="n">resample_to</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">best_cluster_as_image</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">nifti1</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span>
+        <span class="n">unflatten_2d_to_4d</span><span class="p">(</span>
+            <span class="n">best_centroid_masked_data</span><span class="p">,</span>
+            <span class="n">source_4d_image</span><span class="o">.</span><span class="n">shape</span>
+        <span class="p">),</span>
+        <span class="n">affine</span><span class="o">=</span><span class="n">source_4d_image</span><span class="o">.</span><span class="n">affine</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="n">step</span><span class="p">]</span> <span class="o">=</span> <span class="n">all_centroids</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">cluster_model_fits</span><span class="p">[</span><span class="n">step</span><span class="p">]</span> <span class="o">=</span> <span class="n">model_fits</span>
+    <span class="c1"># As far as I can tell, only &#39;best_centroid&#39; and &#39;best_cluster_as_image&#39; get used.</span>
+    <span class="c1"># So we could probably clean this up. Two lines above also cover some of it.</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s1">&#39;centroids&#39;</span><span class="p">:</span> <span class="n">all_centroids</span><span class="p">,</span>
+        <span class="s1">&#39;fits&#39;</span><span class="p">:</span> <span class="n">model_fits</span><span class="p">,</span>
+        <span class="s1">&#39;best_centroid&#39;</span><span class="p">:</span> <span class="n">best_centroid</span><span class="p">,</span>
+        <span class="s1">&#39;best_data&#39;</span><span class="p">:</span> <span class="n">best_centroid_masked_data</span><span class="p">,</span>
+        <span class="s1">&#39;best_atlas&#39;</span><span class="p">:</span> <span class="n">best_atlas</span><span class="p">,</span>
+        <span class="s1">&#39;best_cluster_as_image&#39;</span><span class="p">:</span> <span class="n">best_cluster_as_image</span><span class="p">,</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="save_table_of_centroid_stats">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.clustering.html#stare_pet.starelib.clustering.save_table_of_centroid_stats">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">save_table_of_centroid_stats</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Tabulate centroid stats and save them to a csv file. &quot;&quot;&quot;</span>
+
+    <span class="c1"># Add on two extra features to each centroid before saving table.</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">m1</span><span class="p">,</span> <span class="n">b1</span> <span class="o">=</span> <span class="n">likely_irreversible_linear</span><span class="p">(</span>
+            <span class="n">c</span><span class="p">,</span> <span class="n">return_features</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">skip_t0</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;line_whole&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;slope&quot;</span><span class="p">:</span> <span class="n">m1</span><span class="p">,</span> <span class="s2">&quot;intercept&quot;</span><span class="p">:</span> <span class="n">b1</span><span class="p">}</span>
+        <span class="n">m2</span><span class="p">,</span> <span class="n">b2</span> <span class="o">=</span> <span class="n">likely_irreversible_linear</span><span class="p">(</span>
+            <span class="n">c</span><span class="p">,</span> <span class="n">return_features</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">skip_t0</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;line_wo_first&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;slope&quot;</span><span class="p">:</span> <span class="n">m2</span><span class="p">,</span> <span class="s2">&quot;intercept&quot;</span><span class="p">:</span> <span class="n">b2</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">labels</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="n">c</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">cluster_model_fits</span><span class="p">[</span><span class="n">step</span><span class="p">][</span><span class="n">c</span><span class="o">.</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">labels_</span> <span class="o">+</span> <span class="mi">1</span>
+
+    <span class="c1"># And now, build the table and write it with other results.</span>
+    <span class="n">centroid_table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span>
+        <span class="n">tabulate_centroids</span><span class="p">(</span>
+            <span class="nb">list</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span>
+            <span class="n">added_columns</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;subject&#39;</span><span class="p">:</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span> <span class="s1">&#39;step&#39;</span><span class="p">:</span> <span class="n">step</span><span class="p">},</span>
+        <span class="p">),</span>
+    <span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="n">filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">_vasc_clust_metadata.csv&quot;</span>
+    <span class="c1"># Order columns so subject and step are first</span>
+    <span class="n">cols</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroid_table</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">&#39;subject&#39;</span><span class="p">,</span> <span class="s1">&#39;step&#39;</span><span class="p">]]</span>
+    <span class="n">centroid_table</span><span class="p">[[</span><span class="s1">&#39;subject&#39;</span><span class="p">,</span> <span class="s1">&#39;step&#39;</span><span class="p">,</span> <span class="p">]</span> <span class="o">+</span> <span class="n">cols</span><span class="p">]</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cluster_path</span> <span class="o">/</span> <span class="n">filename</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">float_format</span><span class="o">=</span><span class="s1">&#39;</span><span class="si">%0.5f</span><span class="s1">&#39;</span>
+    <span class="p">)</span>
+
+    <span class="c1"># It&#39;s also very useful to have centroid data for plotting and comparisons</span>
+    <span class="c1"># so put that in a separate table.</span>
+    <span class="n">centroid_data_idx</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">centroid_data_columns</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">centroid_data_values</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">centroid_data_idx</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">centroid_data_idx</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">timepoints</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">centroid_data_idx</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">timepoints</span><span class="p">):</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Warning: Centroids have different timepoints!!&quot;</span><span class="p">)</span>
+
+        <span class="n">centroid_data_columns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;l-</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">_k-</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">k</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">centroid_data_values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">activity</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">best_overall</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">blob_data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;WTF!?!? The best centroid has no blob data!&quot;</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">c</span><span class="o">.</span><span class="n">blob_data</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cluster_path</span> <span class="o">/</span> <span class="s2">&quot;best_cluster_blobs.csv&quot;</span><span class="p">)</span>
+
+    <span class="n">centroid_data</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="n">data</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">centroid_data_values</span><span class="p">)</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
+        <span class="n">index</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">Index</span><span class="p">(</span><span class="n">centroid_data_idx</span><span class="p">),</span>
+        <span class="n">columns</span><span class="o">=</span><span class="n">centroid_data_columns</span>
+    <span class="p">)</span>
+    <span class="n">filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">_vasc_clust_tacs.csv&quot;</span>
+    <span class="n">centroid_data</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cluster_path</span> <span class="o">/</span> <span class="n">filename</span><span class="p">,</span>
+        <span class="n">index</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">float_format</span><span class="o">=</span><span class="s1">&#39;</span><span class="si">%0.5f</span><span class="s1">&#39;</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="fake_centroid_from_mask">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.clustering.html#stare_pet.starelib.clustering.fake_centroid_from_mask">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fake_centroid_from_mask</span><span class="p">(</span>
+        <span class="n">new_mask</span><span class="p">,</span>
+        <span class="n">basis_centroid</span><span class="p">,</span>
+        <span class="n">pet_4d_img</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Prepare a centroid with fake clustering data from a provided mask</span>
+
+<span class="sd">        :param new_mask: Path to the mask or an ndarray containing a mask</span>
+<span class="sd">        :param basis_centroid: Current centroid, calculated by k-means</span>
+<span class="sd">        :param pet_4d_img: The data used to calculate basis_centroid</span>
+<span class="sd">        :return: centroid</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Load alternate mask and use it to build a fake cluster centroid</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">new_mask</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">new_mask</span><span class="p">,</span> <span class="n">PurePath</span><span class="p">):</span>
+        <span class="n">_fake_3d_mask</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="o">.</span><span class="n">from_filename</span><span class="p">(</span><span class="n">new_mask</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; |fc| Loaded </span><span class="si">{</span><span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">-shaped mask from disk &quot;</span>
+              <span class="sa">f</span><span class="s2">&quot;(&#39;</span><span class="si">{</span><span class="n">new_mask</span><span class="si">}</span><span class="s2">&#39;)&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">_fake_3d_mask</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span><span class="n">new_mask</span><span class="p">,</span> <span class="n">pet_4d_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; |fc| Made </span><span class="si">{</span><span class="n">new_mask</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">-shaped new_mask into Nifti1Image&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[:</span><span class="mi">3</span><span class="p">]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; |fc| Original </span><span class="si">{</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[:</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2">-shaped&quot;</span><span class="p">)</span>
+
+        <span class="c1"># If we resampled the original to do k-means, we may need a special crop</span>
+        <span class="k">if</span> <span class="p">(</span>    <span class="p">(</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="ow">and</span>
+                <span class="p">(</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="ow">and</span>
+                <span class="p">(</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+        <span class="p">):</span>
+            <span class="c1"># And if we both clipped and resampled, clip first, then resample</span>
+            <span class="n">x_ratio</span> <span class="o">=</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">y_ratio</span> <span class="o">=</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">z_ratio</span> <span class="o">=</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">x_ratio</span> <span class="o">==</span> <span class="n">y_ratio</span> <span class="o">!=</span> <span class="n">z_ratio</span><span class="p">:</span>
+                <span class="n">clip_level</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span>
+                    <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span>
+                    <span class="p">(</span><span class="n">x_ratio</span> <span class="o">*</span> <span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+                <span class="p">)</span>
+                <span class="n">_fake_3d_mask</span> <span class="o">=</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">slicer</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">clip_level</span><span class="p">:]</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; |fc| Clipped mask by </span><span class="si">{</span><span class="n">clip_level</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="c1"># A crop may also have been applied without resampling.</span>
+        <span class="k">elif</span> <span class="p">(</span>    <span class="p">(</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="ow">and</span>
+                <span class="p">(</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="ow">and</span>
+                <span class="p">(</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+        <span class="p">):</span>
+            <span class="c1"># We just need to crop axial slices to match, no resampling</span>
+            <span class="n">slices_to_clip</span> <span class="o">=</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; |fc| Clipping </span><span class="si">{</span><span class="n">slices_to_clip</span><span class="si">}</span><span class="s2"> slices from the new mask&quot;</span><span class="p">)</span>
+            <span class="n">_fake_3d_mask</span> <span class="o">=</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">slicer</span><span class="p">[:,:,</span> <span class="n">slices_to_clip</span><span class="p">:]</span>
+
+        <span class="c1"># Now that clipping&#39;s handled, do we need to resample?</span>
+        <span class="k">if</span> <span class="p">((</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="ow">and</span>
+                <span class="p">(</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="ow">and</span>
+                <span class="p">(</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+        <span class="p">):</span>
+            <span class="n">_fake_3d_mask</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">resample_img</span><span class="p">(</span>
+                <span class="n">_fake_3d_mask</span><span class="p">,</span>
+                <span class="n">target_affine</span><span class="o">=</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_affine</span><span class="p">,</span>
+                <span class="n">interpolation</span><span class="o">=</span><span class="s1">&#39;nearest&#39;</span><span class="p">,</span>
+                <span class="n">target_shape</span><span class="o">=</span><span class="n">basis_centroid</span><span class="o">.</span><span class="n">original_shape</span><span class="p">[:</span><span class="mi">3</span><span class="p">],</span>
+                <span class="n">force_resample</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="n">copy_header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; |fc| Resampled mask to </span><span class="si">{</span><span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2"> with &quot;</span>
+                  <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">))</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> hot voxels.&quot;</span><span class="p">)</span>
+
+    <span class="n">_fake_flat_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="n">flatten_4d_to_2d</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">expand_dims</span><span class="p">(</span><span class="n">_fake_3d_mask</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">(),</span> <span class="mi">3</span><span class="p">),</span>
+    <span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; |fc| Flattened mask to </span><span class="si">{</span><span class="n">_fake_flat_mask</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2"> with &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">_fake_flat_mask</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> hot voxels.&quot;</span><span class="p">)</span>
+    <span class="c1"># For a pre-existing centroid, keep the same label, and match the mask.</span>
+    <span class="c1"># _fake_flat_mask = np.multiply(</span>
+    <span class="c1">#     _fake_flat_mask, basis_centroid.label</span>
+    <span class="c1"># )</span>
+    <span class="c1"># Create a centroid based on the fake override mask.</span>
+    <span class="c1"># curr_2d_data = flatten_4d_to_2d(pet_4d_img.get_fdata())</span>
+    <span class="n">new_centroid</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">basis_centroid</span><span class="p">)</span>
+    <span class="c1"># masked_2d_data = np.zeros(curr_2d_data.shape)  # a millionish x 25ish</span>
+    <span class="n">masked_2d_data</span> <span class="o">=</span> <span class="n">flatten_4d_to_2d</span><span class="p">(</span><span class="n">pet_4d_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">())[</span><span class="n">_fake_flat_mask</span><span class="p">,</span> <span class="p">:]</span>
+    <span class="n">new_centroid</span><span class="o">.</span><span class="n">activity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">masked_2d_data</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">new_centroid</span><span class="o">.</span><span class="n">source</span> <span class="o">=</span> <span class="s2">&quot;manual override&quot;</span>
+    <span class="n">new_centroid</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="n">_fake_flat_mask</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+    <span class="n">new_centroid</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">new_centroid</span><span class="o">.</span><span class="n">k</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">new_centroid</span><span class="o">.</span><span class="n">peak_value</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">new_centroid</span><span class="o">.</span><span class="n">activity</span><span class="p">)</span>
+    <span class="n">new_centroid</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">new_centroid</span><span class="o">.</span><span class="n">activity</span><span class="p">)</span>
+    <span class="n">new_centroid</span><span class="o">.</span><span class="n">update_spatial_clusters</span><span class="p">(</span><span class="n">force_update</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; |fc| [</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="s1">0.2f</span><span class="si">}</span><span class="s1">&#39;</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">new_centroid</span><span class="o">.</span><span class="n">activity</span><span class="p">[:</span><span class="mi">10</span><span class="p">]])</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; |fc| peak activity </span><span class="si">{</span><span class="n">new_centroid</span><span class="o">.</span><span class="n">peak_value</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;@ t=</span><span class="si">{</span><span class="n">new_centroid</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[</span><span class="n">new_centroid</span><span class="o">.</span><span class="n">peak_index</span><span class="p">]</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;(t#</span><span class="si">{</span><span class="n">new_centroid</span><span class="o">.</span><span class="n">peak_index</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; |fc| </span><span class="si">{</span><span class="n">new_centroid</span><span class="o">.</span><span class="n">blob_data</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">-shaped blob_data&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Return the real data, masked by the new mask, to be fed into step two.</span>
+
+    <span class="k">return</span> <span class="n">new_centroid</span><span class="p">,</span> <span class="n">masked_2d_data</span></div>
+
+
+
+<div class="viewcode-block" id="resample_for_clustering">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.clustering.html#stare_pet.starelib.clustering.resample_for_clustering">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">resample_for_clustering</span><span class="p">(</span><span class="n">original_image</span><span class="p">,</span> <span class="n">resample_string</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Resample original data into new resolution specified by resample_string</span>
+
+<span class="sd">    :param Nifti1Image original_image: Input image needing resampling</span>
+<span class="sd">    :param resample_string: command line argument specifying resampling</span>
+<span class="sd">    :param logger: logger object</span>
+<span class="sd">    :return: resampled image</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">if</span> <span class="n">resample_string</span> <span class="o">==</span> <span class="s2">&quot;&quot;</span><span class="p">:</span>
+        <span class="n">target_affine</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">elif</span> <span class="n">resample_string</span> <span class="o">==</span> <span class="s2">&quot;2mm&quot;</span><span class="p">:</span>
+        <span class="n">target_affine</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">((</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="p">))</span>
+    <span class="k">elif</span> <span class="n">resample_string</span> <span class="o">==</span> <span class="s2">&quot;3mm&quot;</span><span class="p">:</span>
+        <span class="n">target_affine</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">((</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="p">))</span>
+    <span class="k">elif</span> <span class="n">resample_string</span> <span class="o">==</span> <span class="s2">&quot;4mm&quot;</span><span class="p">:</span>
+        <span class="n">target_affine</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">((</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="p">))</span>
+    <span class="k">elif</span> <span class="n">resample_string</span> <span class="o">==</span> <span class="s2">&quot;2x&quot;</span><span class="p">:</span>
+        <span class="n">target_affine</span> <span class="o">=</span> <span class="n">original_image</span><span class="o">.</span><span class="n">affine</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">target_affine</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="n">original_image</span><span class="o">.</span><span class="n">affine</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">]</span> <span class="o">*</span> <span class="mf">2.0</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">target_affine</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">warning</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">&quot;The resampling method &#39;</span><span class="si">{</span><span class="n">resample_string</span><span class="si">}</span><span class="s2">&#39; is not &quot;</span>
+                   <span class="s2">&quot;recognized or supported. STARE will continue with &quot;</span>
+                   <span class="s2">&quot;the original data in its original resolution.&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">logger</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">warning</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">warning</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">target_affine</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">resample_string</span> <span class="o">==</span> <span class="s2">&quot;2x&quot;</span><span class="p">:</span>
+            <span class="c1"># I checked with a toy dataset and discovered that nilearn&#39;s</span>
+            <span class="c1"># resampling doesn&#39;t do any averaging or smoothing of collapsed</span>
+            <span class="c1"># voxels. So to do a 2x resample, it just uses one of the 8</span>
+            <span class="c1"># values in the 2x2x2 array it collapses. And it does the same</span>
+            <span class="c1"># thing with any of the three interpolation options! With noisy</span>
+            <span class="c1"># data, we&#39;ll get a lot more benefit from averaging the values</span>
+            <span class="c1"># within the 2x2x2 block. So I wrote a function to do that.</span>
+            <span class="c1"># (see adhoc_test_resampling_with_fake_data.ipynb)</span>
+            <span class="n">resampled_data</span> <span class="o">=</span> <span class="n">collapse_array_3d</span><span class="p">(</span><span class="n">original_image</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">(),</span> <span class="n">by</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+            <span class="k">return</span> <span class="p">(</span>
+                <span class="n">nib</span><span class="o">.</span><span class="n">nifti1</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span><span class="n">resampled_data</span><span class="p">,</span> <span class="n">affine</span><span class="o">=</span><span class="n">target_affine</span><span class="p">,</span> <span class="p">),</span>
+                <span class="kc">True</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">(</span>
+                <span class="n">image</span><span class="o">.</span><span class="n">resample_img</span><span class="p">(</span>
+                    <span class="n">original_image</span><span class="p">,</span> <span class="n">target_affine</span><span class="o">=</span><span class="n">target_affine</span><span class="p">,</span>
+                    <span class="n">force_resample</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                    <span class="n">copy_header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="p">),</span>
+                <span class="kc">True</span><span class="p">,</span>
+            <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">original_image</span><span class="p">,</span> <span class="kc">False</span></div>
+
+
+
+<div class="viewcode-block" id="two_step_cluster">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.clustering.html#stare_pet.starelib.clustering.two_step_cluster">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">two_step_cluster</span><span class="p">(</span><span class="n">results</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Perform two-step clustering of PET data</span>
+
+<span class="sd">        This step is the first of six in the STARE process.</span>
+<span class="sd">        It flattens the four dimensions of a series of volumes</span>
+<span class="sd">        into a 2D matrix with a timeseries vector for each voxel represented</span>
+<span class="sd">        in each 3D volume. Those vectors are clustered in two steps to find</span>
+<span class="sd">        likely the &quot;best&quot; regions, as decided by cluster_function.</span>
+<span class="sd">        Centroids from each cluster are then plotted</span>
+<span class="sd">        before and after &quot;best&quot; centroids are recognized.</span>
+
+<span class="sd">        :param Results results: An object containing pipeline data</span>
+<span class="sd">        :return: None</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">logger</span>
+    <span class="n">rpt_sect</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">report</span><span class="o">.</span><span class="n">begin_section</span><span class="p">(</span><span class="s2">&quot;Two-level k-means clustering&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Just for debug/curiosity, we can also cluster via PCA and ICA.</span>
+    <span class="c1"># This just saves some component maps, doesn&#39;t affect anything else.</span>
+    <span class="n">pre_pcic_timestamp</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Started PCA/ICA at </span><span class="si">{</span><span class="n">pre_pcic_timestamp</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">decompose_components</span><span class="p">:</span>
+        <span class="n">decompose_components</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">logger</span><span class="p">)</span>
+
+    <span class="c1"># Predetermined configuration, hardcoded here</span>
+    <span class="n">step_one_ks</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="n">step_two_ks</span> <span class="o">=</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="p">]</span>
+    <span class="n">cluster_function</span> <span class="o">=</span> <span class="n">find_vascular_centroids</span>
+
+    <span class="n">pre_kmc_timestamp</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Started two-level k-means clustering at </span><span class="si">{</span><span class="n">pre_kmc_timestamp</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">handler</span> <span class="ow">in</span> <span class="n">logger</span><span class="o">.</span><span class="n">handlers</span><span class="p">:</span>
+        <span class="n">handler</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+
+    <span class="c1"># -------------------------------------------------------------------------</span>
+    <span class="c1"># Step 0. Collect the individual 3D volumes provided,</span>
+    <span class="c1">#         and combine them into a 4D image.</span>
+    <span class="c1"># -------------------------------------------------------------------------</span>
+
+    <span class="c1"># Some higher-resolution images are difficult to cluster, and take forever,</span>
+    <span class="c1"># so they perform better down-sampled. IF resampling was requested on the</span>
+    <span class="c1"># command line, the cluster masks will be down-sampled as requested, then</span>
+    <span class="c1"># up-sampled back to original resolution after k-means.</span>
+    <span class="c1"># This down-sampling is easy, done once below. The reversal back to original</span>
+    <span class="c1"># space is done while saving out</span>
+    <span class="n">curr_4d_pet_img</span><span class="p">,</span> <span class="n">data_are_resampled</span> <span class="o">=</span> <span class="n">resample_for_clustering</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">cropped_4D</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">resample_for_clustering</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+    <span class="p">)</span>
+    <span class="n">orig_3d_pet_img</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">mean_img</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">input_4D</span><span class="p">,</span> <span class="n">copy_header</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">crop_3d_pet_img</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">mean_img</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">cropped_4D</span><span class="p">,</span> <span class="n">copy_header</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">curr_3d_pet_img</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">mean_img</span><span class="p">(</span><span class="n">curr_4d_pet_img</span><span class="p">,</span> <span class="n">copy_header</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="c1"># Have somewhere to store results from step one and two clustering</span>
+    <span class="n">k_means_results</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+
+    <span class="c1"># -------------------------------------------------------------------------</span>
+    <span class="c1"># Step 1. Find the best candidate for a vascular cluster of voxels.</span>
+    <span class="c1">#         The first step tries 10 values of k between 6 and 40,</span>
+    <span class="c1">#         and selects the best cluster</span>
+    <span class="c1"># -------------------------------------------------------------------------</span>
+
+    <span class="n">k_means_results</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">load_or_calculate_clusters</span><span class="p">(</span>
+        <span class="n">results</span><span class="p">,</span> <span class="n">cluster_function</span><span class="p">,</span> <span class="n">curr_4d_pet_img</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">step_one_ks</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">rpt_sect</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+    <span class="p">)</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">k_means_results</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="s1">&#39;best_centroid&#39;</span><span class="p">]))</span>
+    <span class="n">save_table_of_centroid_stats</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">step_1_atlas_path</span><span class="p">,</span> <span class="n">step_1_mask_path</span> <span class="o">=</span> <span class="n">make_atlas_and_mask</span><span class="p">(</span>
+        <span class="n">k_means_results</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="s1">&#39;best_centroid&#39;</span><span class="p">],</span>
+        <span class="n">curr_3d_pet_img</span><span class="p">,</span> <span class="n">out_path</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cluster_path</span><span class="p">,</span>
+        <span class="n">file_desc</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;step-</span><span class="si">{</span><span class="mi">1</span><span class="si">}</span><span class="s2">_best&quot;</span><span class="p">,</span>
+        <span class="n">resample_to</span><span class="o">=</span><span class="n">crop_3d_pet_img</span> <span class="k">if</span> <span class="n">data_are_resampled</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">best_vascular_mask_path</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">step_1_mask_path</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">axial_slices_to_clip</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">step_1_atlas_path</span><span class="p">,</span> <span class="n">step_1_mask_path</span> <span class="o">=</span> <span class="n">make_atlas_and_mask</span><span class="p">(</span>
+            <span class="n">k_means_results</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="s1">&#39;best_centroid&#39;</span><span class="p">],</span>
+            <span class="n">curr_3d_pet_img</span><span class="p">,</span> <span class="n">out_path</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cluster_path</span><span class="p">,</span>
+            <span class="n">file_desc</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;step-</span><span class="si">{</span><span class="mi">1</span><span class="si">}</span><span class="s2">_best&quot;</span><span class="p">,</span>
+            <span class="n">resample_to</span><span class="o">=</span><span class="n">crop_3d_pet_img</span> <span class="k">if</span> <span class="n">data_are_resampled</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">pad_to</span><span class="o">=</span><span class="n">orig_3d_pet_img</span><span class="p">,</span>
+            <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">best_vascular_mask_path</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">step_1_mask_path</span>
+
+    <span class="c1"># -------------------------------------------------------------------------</span>
+    <span class="c1"># Step 2. Find the best candidate from step 1 for a vascular cluster of</span>
+    <span class="c1">#         voxels. The second step finds the best of k=4 clusters from</span>
+    <span class="c1">#         within only the voxels discovered in step 1.</span>
+    <span class="c1"># -------------------------------------------------------------------------</span>
+
+    <span class="c1"># All the following atlases and masks from make_atlas_and_mask are Nifti1</span>
+    <span class="c1"># images, which are translated from Analyze images in fsleyes or freeview.</span>
+    <span class="c1"># The affine matrices are identical, so it will take some digging to find</span>
+    <span class="c1"># the source of the problem or to determine if it is actually a problem.</span>
+    <span class="c1"># Overlaying HarvardOxford atlas regions in fsleyes lays them atop the</span>
+    <span class="c1"># NEW Nifti1 space, not the original SpmAnalyze space.</span>
+
+    <span class="c1"># Run the second k-means, but only on the best cluster from the first.</span>
+    <span class="c1"># If prior models were saved to disk, load them rather than running.</span>
+    <span class="n">k_means_results</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">load_or_calculate_clusters</span><span class="p">(</span>
+        <span class="n">results</span><span class="p">,</span> <span class="n">cluster_function</span><span class="p">,</span> <span class="n">curr_4d_pet_img</span><span class="p">,</span>
+        <span class="n">k_means_results</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="s1">&#39;best_cluster_as_image&#39;</span><span class="p">],</span>
+        <span class="n">step_two_ks</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">rpt_sect</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+    <span class="p">)</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">best_of</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="mi">2</span><span class="p">])))</span>
+    <span class="n">save_table_of_centroid_stats</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">step_2_atlas_path</span><span class="p">,</span> <span class="n">step_2_mask_path</span> <span class="o">=</span> <span class="n">make_atlas_and_mask</span><span class="p">(</span>
+        <span class="n">k_means_results</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="s1">&#39;best_centroid&#39;</span><span class="p">],</span>
+        <span class="n">curr_3d_pet_img</span><span class="p">,</span> <span class="n">out_path</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cluster_path</span><span class="p">,</span>
+        <span class="n">file_desc</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;step-2_best&quot;</span><span class="p">,</span>
+        <span class="n">resample_to</span><span class="o">=</span><span class="n">crop_3d_pet_img</span> <span class="k">if</span> <span class="n">data_are_resampled</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">best_vascular_mask_path</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">step_2_mask_path</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">axial_slices_to_clip</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">step_2_atlas_path</span><span class="p">,</span> <span class="n">step_2_mask_path</span> <span class="o">=</span> <span class="n">make_atlas_and_mask</span><span class="p">(</span>
+            <span class="n">k_means_results</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="s1">&#39;best_centroid&#39;</span><span class="p">],</span>
+            <span class="n">curr_3d_pet_img</span><span class="p">,</span> <span class="n">out_path</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cluster_path</span><span class="p">,</span>
+            <span class="n">file_desc</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;step-2_best&quot;</span><span class="p">,</span>
+            <span class="n">resample_to</span><span class="o">=</span><span class="n">crop_3d_pet_img</span> <span class="k">if</span> <span class="n">data_are_resampled</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">pad_to</span><span class="o">=</span><span class="n">orig_3d_pet_img</span><span class="p">,</span>
+            <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">best_vascular_mask_path</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">step_2_mask_path</span>
+
+    <span class="c1"># Plot the top centroids over PET data, and add it to the report.</span>
+    <span class="n">best_centroid_1</span> <span class="o">=</span> <span class="n">k_means_results</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="s1">&#39;best_centroid&#39;</span><span class="p">]</span>
+    <span class="n">best_centroid_2</span> <span class="o">=</span> <span class="n">k_means_results</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="s1">&#39;best_centroid&#39;</span><span class="p">]</span>
+    <span class="n">top_centroid_fig</span> <span class="o">=</span> <span class="n">plot_top_centroids_atlas</span><span class="p">(</span>
+        <span class="n">k_means_results</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="s1">&#39;best_cluster_as_image&#39;</span><span class="p">],</span>
+        <span class="n">k_means_results</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="s1">&#39;best_cluster_as_image&#39;</span><span class="p">],</span>
+        <span class="n">curr_3d_pet_img</span><span class="p">,</span>
+        <span class="n">title</span><span class="o">=</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">:&quot;</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">&quot;step 1. orange. </span><span class="si">{</span><span class="n">best_centroid_1</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">best_centroid_1</span><span class="o">.</span><span class="n">k</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">&quot;step 2. red. </span><span class="si">{</span><span class="n">best_centroid_2</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">best_centroid_2</span><span class="o">.</span><span class="n">k</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+        <span class="p">]),</span>
+    <span class="p">)</span>
+    <span class="n">filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-1-vascular_cluster_masks.png&quot;</span>
+    <span class="n">top_centroid_fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">filename</span><span class="p">)</span>
+    <span class="n">caption</span> <span class="o">=</span> <span class="s2">&quot;Step one (orange) and step two (red) vascular clusters&quot;</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_figure</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">filename</span><span class="p">,</span> <span class="n">caption</span><span class="p">)</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">top_centroid_fig</span><span class="p">)</span>
+
+    <span class="c1"># Plot the TACs from the first k-means step</span>
+    <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="p">]:</span>
+        <span class="c1"># Plot the TACs from vascular cluster centroids.</span>
+        <span class="n">fig</span> <span class="o">=</span> <span class="n">plot_vascular_tacs</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="n">tall</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-1-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">_vascular_tacs.png&quot;</span>
+        <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">filename</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;WROTE </span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">caption</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;See figure: K-Means Vascular Clustering, Step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="c1"># rpt_sect.add_figure(</span>
+        <span class="c1">#     results.args.fig_path / filename,</span>
+        <span class="c1">#     caption,</span>
+        <span class="c1">#     css_class={1: &#39;left_fig&#39;, 2: &#39;right_fig&#39;}[step]</span>
+        <span class="c1"># )</span>
+        <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_link</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">filename</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">caption</span><span class="p">)</span>
+
+        <span class="c1"># These data can be used to build custom plots or otherwise explore.</span>
+        <span class="n">filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-1-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">_kmeans_tac.csv&quot;</span>
+        <span class="n">tacs_to_plottable_dataframe</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span> <span class="n">filename</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;WROTE </span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Before pickling, remove redundant copies of the huge label arrays.</span>
+        <span class="c1"># But note that a sparsity-reduced or overridden centroid must be kept</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">k</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">c</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">filename</span> <span class="o">=</span> <span class="s2">&quot;sub-</span><span class="si">{}</span><span class="s2">_step-</span><span class="si">{}</span><span class="s2">_kmeans_centroid.pickle&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span> <span class="n">step</span>
+            <span class="p">)</span>
+            <span class="c1"># noinspection PyTypeChecker</span>
+            <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span>
+                <span class="n">best_of</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="n">step</span><span class="p">]),</span>
+                <span class="nb">open</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span> <span class="s2">&quot;debug&quot;</span> <span class="o">/</span> <span class="n">filename</span><span class="p">,</span> <span class="s2">&quot;wb&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+
+        <span class="c1"># Save out nifti masks (which ones conditional on verbosity)</span>
+        <span class="n">resample_template</span> <span class="o">=</span> <span class="n">curr_3d_pet_img</span>
+        <span class="k">if</span> <span class="n">data_are_resampled</span><span class="p">:</span>
+            <span class="n">resample_template</span> <span class="o">=</span> <span class="n">crop_3d_pet_img</span>
+        <span class="k">if</span> <span class="p">(</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">save_all_cluster_masks</span> <span class="ow">or</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">2</span> <span class="ow">or</span>
+                <span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">())</span>
+        <span class="p">):</span>
+            <span class="n">save_centroid_masks</span><span class="p">(</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="n">step</span><span class="p">],</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">cluster_model_fits</span><span class="p">[</span><span class="n">step</span><span class="p">],</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="p">,</span>
+                <span class="n">curr_3d_pet_img</span><span class="p">,</span>
+                <span class="n">step</span><span class="o">=</span><span class="n">step</span><span class="p">,</span>
+                <span class="n">resample_to_template</span><span class="o">=</span><span class="n">resample_template</span><span class="p">,</span>
+                <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">_vasc_tacs.png&quot;</span>
+            <span class="n">unique_ks</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">([</span>
+                <span class="n">c</span><span class="o">.</span><span class="n">k</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+            <span class="p">]))</span>
+            <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">unique_ks</span><span class="p">:</span>
+                <span class="n">cs_in_k</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+                           <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">k</span> <span class="o">==</span> <span class="n">k</span><span class="p">]</span>
+                <span class="c1"># noinspection PyTypeChecker</span>
+                <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span>
+                    <span class="n">cs_in_k</span><span class="p">,</span>
+                    <span class="nb">open</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span> <span class="s2">&quot;masks&quot;</span> <span class="o">/</span>
+                         <span class="sa">f</span><span class="s2">&quot;centroids_step-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">_k-</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">.pickle&quot;</span><span class="p">,</span>
+                         <span class="s2">&quot;wb&quot;</span><span class="p">)</span>
+                <span class="p">)</span>
+                <span class="n">plot_vascular_tacs</span><span class="p">(</span>
+                    <span class="n">cs_in_k</span><span class="p">,</span> <span class="n">draw_non_vascular</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tall</span><span class="o">=</span><span class="kc">True</span>
+                <span class="p">)</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span>
+                    <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span> <span class="s2">&quot;masks&quot;</span> <span class="o">/</span>
+                    <span class="n">filename</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;_vas&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;_k-</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">_vas&quot;</span><span class="p">)</span>
+                <span class="p">)</span>
+
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">write_report</span><span class="p">()</span>
+
+    <span class="c1"># Provide a script to view the clusters</span>
+    <span class="c1"># This script is written dynamically to find debug masks</span>
+    <span class="c1"># if they were written and color everything appropriately.</span>
+    <span class="n">write_fsl_script</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span><span class="p">,</span> <span class="s2">&quot;view_clusters_with_fsleyes.sh&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">results</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

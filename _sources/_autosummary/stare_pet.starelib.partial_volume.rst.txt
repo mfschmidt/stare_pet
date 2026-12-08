@@ -1,0 +1,12 @@
+stare\_pet.starelib.partial\_volume
+===================================
+
+.. automodule:: stare_pet.starelib.partial_volume
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      correct_partial_volumes
+   

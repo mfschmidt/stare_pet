@@ -1,0 +1,19 @@
+﻿stare\_pet.stare\_app
+=====================
+
+.. automodule:: stare_pet.stare_app
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      build_argument_parser
+      main
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      StareApp
+   

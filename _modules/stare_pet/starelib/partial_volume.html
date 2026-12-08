@@ -1,0 +1,312 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.partial_volume &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.partial_volume</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for stare_pet.starelib.partial_volume</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nibabel</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.util</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">StareVolume</span><span class="p">,</span> <span class="n">combine_volumes_into_4d</span><span class="p">,</span> <span class="n">flatten_4d_to_2d</span><span class="p">,</span>
+    <span class="n">image_in_millicuries</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.timeactivitycurve</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimeActivityCurve</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.plotting</span><span class="w"> </span><span class="kn">import</span> <span class="n">tacs_to_plottable_dataframe</span><span class="p">,</span> <span class="n">plot_detailed_tacs</span>
+
+
+<div class="viewcode-block" id="correct_partial_volumes">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.partial_volume.html#stare_pet.starelib.partial_volume.correct_partial_volumes">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">correct_partial_volumes</span><span class="p">(</span><span class="n">results</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Correct partial volumes</span>
+
+<span class="sd">        :param Results results: A results object for reading and writing data</span>
+<span class="sd">        :return: results, with more data</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">logger</span>
+    <span class="n">rpt_sect</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">report</span><span class="o">.</span><span class="n">begin_section</span><span class="p">(</span><span class="s2">&quot;Partial volume correction&quot;</span><span class="p">)</span>
+
+    <span class="n">pre_pvc_timestamp</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Started PVC at </span><span class="si">{</span><span class="n">pre_pvc_timestamp</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Create a path for our partial-volume data</span>
+    <span class="n">fig_path</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span> <span class="s2">&quot;pvc&quot;</span>
+    <span class="n">fig_path</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="c1"># Perform PVC on each of the original volumes provided</span>
+    <span class="n">pvc_volumes</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">pvc_exe</span> <span class="o">=</span> <span class="s2">&quot;/usr/local/bin/petpvc&quot;</span>
+    <span class="k">for</span> <span class="n">img</span> <span class="ow">in</span> <span class="p">[</span><span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">volume_images</span> <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">usable</span><span class="p">]:</span>
+        <span class="n">pvc_filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_pvc_</span><span class="si">{</span><span class="n">img</span><span class="o">.</span><span class="n">frame</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">.nii.gz&quot;</span>
+        <span class="n">pvc_path</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span> <span class="s2">&quot;pvc&quot;</span> <span class="o">/</span> <span class="n">pvc_filename</span>
+        <span class="n">full_command</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">pvc_exe</span><span class="p">,</span>
+            <span class="s2">&quot;-i&quot;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">path</span> <span class="o">/</span> <span class="n">img</span><span class="o">.</span><span class="n">filename</span><span class="p">),</span>  <span class="c1"># orig/orig_01.nii.gz</span>
+            <span class="s2">&quot;-o&quot;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">pvc_path</span><span class="p">),</span>  <span class="c1"># anchoring/pvc/pvc_01.nii.gz</span>
+            <span class="s2">&quot;-m&quot;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">best_vascular_mask_path</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+            <span class="s2">&quot;-p&quot;</span><span class="p">,</span> <span class="s2">&quot;STC&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;-x&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fwhm</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;-y&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fwhm</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;-z&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fwhm</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span><span class="p">:</span>
+            <span class="n">full_command</span> <span class="o">=</span> <span class="n">full_command</span> <span class="o">+</span> <span class="p">[</span><span class="s2">&quot;--debug&quot;</span><span class="p">,</span> <span class="p">]</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;Running &#39;&quot;</span> <span class="o">+</span> <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">full_command</span><span class="p">)</span> <span class="o">+</span> <span class="s2">&quot;&#39;&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">pvc_path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">force</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Skipping </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">pvc_path</span><span class="p">)</span><span class="si">}</span><span class="s2">, it already exists.&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">p</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">full_command</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Ran petpvc on </span><span class="si">{</span><span class="n">img</span><span class="o">.</span><span class="n">filename</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">pvc_path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">))</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;ERROR: &quot;</span> <span class="o">+</span> <span class="n">p</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">))</span>
+
+        <span class="c1"># Maintain a list of pvc_images, analogous to list of orig_images</span>
+        <span class="n">pvc_image</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="o">.</span><span class="n">from_filename</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">pvc_path</span><span class="p">))</span>
+        <span class="n">pvc_volumes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">StareVolume</span><span class="p">(</span>
+            <span class="n">nifti</span><span class="o">=</span><span class="n">pvc_image</span><span class="p">,</span>
+            <span class="n">path</span><span class="o">=</span><span class="n">pvc_path</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span>
+            <span class="n">filename</span><span class="o">=</span><span class="n">pvc_path</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+            <span class="n">prefix</span><span class="o">=</span><span class="s2">&quot;pvc&quot;</span><span class="p">,</span>
+            <span class="n">frame</span><span class="o">=</span><span class="n">img</span><span class="o">.</span><span class="n">frame</span><span class="p">,</span>
+            <span class="n">usable</span><span class="o">=</span><span class="n">img</span><span class="o">.</span><span class="n">usable</span><span class="p">,</span>
+        <span class="p">))</span>
+
+    <span class="c1"># Collect all the 3d image data into a single 4d structure.</span>
+    <span class="n">combined_image</span> <span class="o">=</span> <span class="n">combine_volumes_into_4d</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">vol</span> <span class="k">for</span> <span class="n">vol</span> <span class="ow">in</span> <span class="n">pvc_volumes</span> <span class="k">if</span> <span class="n">vol</span><span class="o">.</span><span class="n">usable</span><span class="p">],</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_pvc.nii.gz&quot;</span><span class="p">,</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+    <span class="p">)</span>
+
+    <span class="c1"># PET data should be in units of &#39;mCi&#39;</span>
+    <span class="c1"># If they already are, good, but other units get converted here.</span>
+    <span class="n">pet_4d_data</span> <span class="o">=</span> <span class="n">image_in_millicuries</span><span class="p">(</span>
+        <span class="n">combined_image</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">input_pet_units</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span>
+
+    <span class="n">reshaped_pvc_data</span> <span class="o">=</span> <span class="n">flatten_4d_to_2d</span><span class="p">(</span><span class="n">pet_4d_data</span><span class="p">)</span>
+
+    <span class="n">vascular_mask_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="o">.</span><span class="n">from_filename</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">best_vascular_mask_path</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">vascular_mask_data</span> <span class="o">=</span> <span class="n">vascular_mask_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">double</span><span class="p">)</span>
+    <span class="n">reshaped_vascular_mask_data</span> <span class="o">=</span> <span class="n">flatten_4d_to_2d</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span>
+            <span class="n">vascular_mask_data</span><span class="p">,</span>
+            <span class="p">(</span>
+                <span class="n">vascular_mask_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+                <span class="n">vascular_mask_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+                <span class="n">vascular_mask_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span>
+                <span class="mi">1</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="n">masked_data</span> <span class="o">=</span> <span class="n">reshaped_pvc_data</span><span class="p">[</span><span class="n">reshaped_vascular_mask_data</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span> <span class="o">==</span> <span class="mi">1</span><span class="p">]</span>
+
+    <span class="n">pvc_tac</span> <span class="o">=</span> <span class="n">TimeActivityCurve</span><span class="p">(</span>
+        <span class="n">activity</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">masked_data</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span>
+        <span class="n">timepoints</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">mid_times</span><span class="p">),</span>
+        <span class="n">missing_timepoints</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">ignored_mid_times</span><span class="p">,</span>
+        <span class="n">sd</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">masked_data</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span>
+        <span class="n">source</span><span class="o">=</span><span class="s2">&quot;pvc&quot;</span><span class="p">,</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">&quot;pvc&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="c1"># In the case (CerePET scans, in particular) that the TAC starts at its</span>
+    <span class="c1"># peak and drops from there, fake it so that it seems to have risen from</span>
+    <span class="c1"># 0.0 to its peak, so it behaves like a real TAC.</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">pvc_tac</span><span class="o">.</span><span class="n">activity</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="c1"># We need to pad our TAC with a zero time point.</span>
+        <span class="n">pvc_tac</span><span class="o">.</span><span class="n">activity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="n">pvc_tac</span><span class="o">.</span><span class="n">activity</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+        <span class="n">pvc_tac</span><span class="o">.</span><span class="n">timepoints</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="n">pvc_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+        <span class="n">pvc_tac</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">pvc_tac</span><span class="o">.</span><span class="n">activity</span><span class="p">)</span>
+        <span class="n">pvc_tac</span><span class="o">.</span><span class="n">sd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="n">pvc_tac</span><span class="o">.</span><span class="n">sd</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+
+        <span class="c1"># And we need to pad our regional TACs to match</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">),))</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="o">.</span><span class="n">index</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="o">.</span><span class="n">index</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">tacs</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="o">.</span><span class="n">sort_index</span><span class="p">()</span>
+
+        <span class="c1"># And we need to pad our mid-times to match, too</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">mid_times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">mid_times</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+
+        <span class="c1"># And notify the user of our decision.</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;The vascular peak appears to be at the first time &quot;</span>
+                       <span class="sa">f</span><span class="s2">&quot;point. So a zero time, zero activity point was &quot;</span>
+                       <span class="sa">f</span><span class="s2">&quot;inserted before the first time point in the PVC &quot;</span>
+                       <span class="sa">f</span><span class="s2">&quot;TAC, in the table of regional TACs, and in the &quot;</span>
+                       <span class="sa">f</span><span class="s2">&quot;list of mid-times. The number of time points was &quot;</span>
+                       <span class="sa">f</span><span class="s2">&quot;initially </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">, &quot;</span>
+                       <span class="sa">f</span><span class="s2">&quot;and is now </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="p">)</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+
+    <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span> <span class="o">=</span> <span class="n">pvc_tac</span>
+
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="c1"># noinspection PyTypeChecker</span>
+        <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="p">,</span>
+            <span class="nb">open</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span>
+                 <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_tac_pvc.pickle&quot;</span><span class="p">,</span>
+                 <span class="s2">&quot;wb&quot;</span><span class="p">)</span>
+        <span class="p">)</span>
+
+    <span class="n">tacs_to_plottable_dataframe</span><span class="p">([</span><span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="p">,</span> <span class="p">])</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span>
+        <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-2_pvc_mean_tac.csv&quot;</span><span class="p">,</span>
+        <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;WROTE sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-2_pvc_mean_tac.csv to &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Paint a picture of progress so far</span>
+    <span class="n">tac_plot_data</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">best_centroid</span><span class="p">(</span><span class="n">step</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">best_centroid</span><span class="p">(</span><span class="n">step</span><span class="o">=</span><span class="mi">2</span><span class="p">),</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="p">,</span>
+    <span class="p">]</span>
+    <span class="n">tac_plot_palette</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">best_centroid</span><span class="p">(</span><span class="n">step</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="s2">&quot;blue&quot;</span><span class="p">,</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">best_centroid</span><span class="p">(</span><span class="n">step</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="s2">&quot;red&quot;</span><span class="p">,</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="s2">&quot;orange&quot;</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="n">tac_plot_dashes</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">best_centroid</span><span class="p">(</span><span class="n">step</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="p">(</span><span class="mi">999</span><span class="p">,),</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">best_centroid</span><span class="p">(</span><span class="n">step</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="p">(</span><span class="mi">999</span><span class="p">,),</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="p">(</span><span class="mi">999</span><span class="p">,),</span>
+    <span class="p">}</span>
+    <span class="c1"># If a TAC was reduced, add the original TAC, too, and make it dashed.</span>
+    <span class="k">if</span> <span class="s2">&quot;reduced&quot;</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">best_centroid</span><span class="p">(</span><span class="n">step</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">:</span>
+        <span class="n">tac_plot_dashes</span><span class="p">[</span><span class="n">results</span><span class="o">.</span><span class="n">best_centroid</span><span class="p">(</span><span class="n">step</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">centroid</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">cluster_centroids</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="k">if</span> <span class="s1">&#39;former_champion&#39;</span> <span class="ow">in</span> <span class="n">centroid</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+                <span class="n">tac_plot_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">centroid</span><span class="p">)</span>
+                <span class="n">tac_plot_palette</span><span class="p">[</span><span class="n">centroid</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;cornflowerblue&quot;</span>
+                <span class="n">tac_plot_dashes</span><span class="p">[</span><span class="n">centroid</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">plasma_tac</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">tac_plot_palette</span><span class="p">[</span><span class="n">results</span><span class="o">.</span><span class="n">plasma_tac</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;green&quot;</span>
+        <span class="n">tac_plot_dashes</span><span class="p">[</span><span class="n">results</span><span class="o">.</span><span class="n">plasma_tac</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">999</span><span class="p">,)</span>
+        <span class="n">tac_plot_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">plasma_tac</span><span class="p">)</span>
+
+    <span class="n">fig_top_tacs</span> <span class="o">=</span> <span class="n">plot_detailed_tacs</span><span class="p">(</span>
+        <span class="n">data</span><span class="o">=</span><span class="n">tac_plot_data</span><span class="p">,</span>
+        <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Subject </span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2"> Vascular TACs&quot;</span><span class="p">,</span>
+        <span class="n">palette</span><span class="o">=</span><span class="n">tac_plot_palette</span><span class="p">,</span>
+        <span class="n">dashes</span><span class="o">=</span><span class="n">tac_plot_dashes</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">fig_top_tacs</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span>
+                         <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-2_four_tacs.png&quot;</span><span class="p">)</span>
+
+    <span class="n">caption</span> <span class="o">=</span> <span class="s2">&quot;All TACs through PVC&quot;</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_figure</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span>
+        <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-2_four_tacs.png&quot;</span><span class="p">,</span>
+        <span class="n">caption</span>
+    <span class="p">)</span>
+
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">write_report</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">results</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

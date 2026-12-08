@@ -1,0 +1,504 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.centroid_heuristics &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="stare_pet.starelib.clustering" href="stare_pet.starelib.clustering.html" />
+    <link rel="prev" title="stare_pet.starelib.centroid" href="stare_pet.starelib.centroid.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../classes.html">Core classes</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="stare_pet.stare_app.html">stare_pet.stare_app</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="stare_pet.starelib.html">stare_pet.starelib</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.boot_anchor.html">stare_pet.starelib.boot_anchor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid.html">stare_pet.starelib.centroid</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">stare_pet.starelib.centroid_heuristics</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_irreversible"><code class="docutils literal notranslate"><span class="pre">likely_irreversible()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_irreversible_linear"><code class="docutils literal notranslate"><span class="pre">likely_irreversible_linear()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_noise"><code class="docutils literal notranslate"><span class="pre">likely_noise()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_vascular"><code class="docutils literal notranslate"><span class="pre">likely_vascular()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_background"><code class="docutils literal notranslate"><span class="pre">likely_background()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_peripheral"><code class="docutils literal notranslate"><span class="pre">likely_peripheral()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.calculate_k_stability"><code class="docutils literal notranslate"><span class="pre">calculate_k_stability()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.unused_calculate_sparsity"><code class="docutils literal notranslate"><span class="pre">unused_calculate_sparsity()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.calculate_old_confetti_score"><code class="docutils literal notranslate"><span class="pre">calculate_old_confetti_score()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.calculate_confetti_score"><code class="docutils literal notranslate"><span class="pre">calculate_confetti_score()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.calculate_spatial_info"><code class="docutils literal notranslate"><span class="pre">calculate_spatial_info()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.spatial_info_worker"><code class="docutils literal notranslate"><span class="pre">spatial_info_worker()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.k_means_worker"><code class="docutils literal notranslate"><span class="pre">k_means_worker()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.find_centroids"><code class="docutils literal notranslate"><span class="pre">find_centroids()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.label_best_centroid"><code class="docutils literal notranslate"><span class="pre">label_best_centroid()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.find_vascular_centroids"><code class="docutils literal notranslate"><span class="pre">find_vascular_centroids()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.build_similarity"><code class="docutils literal notranslate"><span class="pre">build_similarity()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.consider_alternate_clusters"><code class="docutils literal notranslate"><span class="pre">consider_alternate_clusters()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.find_peripheral_centroids"><code class="docutils literal notranslate"><span class="pre">find_peripheral_centroids()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.clustering.html">stare_pet.starelib.clustering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.colors.html">stare_pet.starelib.colors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.components.html">stare_pet.starelib.components</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.error.html">stare_pet.starelib.error</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fit_mean_tac.html">stare_pet.starelib.fit_mean_tac</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fitting_models.html">stare_pet.starelib.fitting_models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.loader.html">stare_pet.starelib.loader</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.minimize_cost.html">stare_pet.starelib.minimize_cost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.mp_queues.html">stare_pet.starelib.mp_queues</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.partial_volume.html">stare_pet.starelib.partial_volume</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.plotting.html">stare_pet.starelib.plotting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.rendering.html">stare_pet.starelib.rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.report.html">stare_pet.starelib.report</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.results.html">stare_pet.starelib.results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.stare_results.html">stare_pet.starelib.stare_results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.timeactivitycurve.html">stare_pet.starelib.timeactivitycurve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.util.html">stare_pet.starelib.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.vascular_correction.html">stare_pet.starelib.vascular_correction</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../api.html">API reference</a></li>
+          <li class="breadcrumb-item"><a href="stare_pet.starelib.html">stare_pet.starelib</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.centroid_heuristics</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/_autosummary/stare_pet.starelib.centroid_heuristics.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-stare_pet.starelib.centroid_heuristics">
+<span id="stare-pet-starelib-centroid-heuristics"></span><h1>stare_pet.starelib.centroid_heuristics<a class="headerlink" href="#module-stare_pet.starelib.centroid_heuristics" title="Link to this heading"></a></h1>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.build_similarity" title="stare_pet.starelib.centroid_heuristics.build_similarity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_similarity</span></code></a>(centroids[, order_by, logger])</p></td>
+<td><p>Calculate Dice similarity between centroids</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.calculate_confetti_score" title="stare_pet.starelib.centroid_heuristics.calculate_confetti_score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calculate_confetti_score</span></code></a>(mask, pet_img)</p></td>
+<td><p>Score how likely the mask is to represent confetti-like clusters.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.calculate_k_stability" title="stare_pet.starelib.centroid_heuristics.calculate_k_stability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calculate_k_stability</span></code></a>(centroids, ...)</p></td>
+<td><p>Is a variant of the 'best' centroid found at multiple k's?</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.calculate_old_confetti_score" title="stare_pet.starelib.centroid_heuristics.calculate_old_confetti_score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calculate_old_confetti_score</span></code></a>(mask, pet_img)</p></td>
+<td><p>Score how likely the mask is to represent confetti-like clusters.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.calculate_spatial_info" title="stare_pet.starelib.centroid_heuristics.calculate_spatial_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calculate_spatial_info</span></code></a>(centroids, step, logger)</p></td>
+<td><p>Calculate centroid stats.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.consider_alternate_clusters" title="stare_pet.starelib.centroid_heuristics.consider_alternate_clusters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">consider_alternate_clusters</span></code></a>(centroids, ...)</p></td>
+<td><p>After selecting the best cluster, look again for a better alternate.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.find_centroids" title="stare_pet.starelib.centroid_heuristics.find_centroids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_centroids</span></code></a>(pet_4d_img, mask_img, ks[, ...])</p></td>
+<td><p>Step 1.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.find_peripheral_centroids" title="stare_pet.starelib.centroid_heuristics.find_peripheral_centroids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_peripheral_centroids</span></code></a>(pet_4d_img, ks[, ...])</p></td>
+<td><p>Step 1.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.find_vascular_centroids" title="stare_pet.starelib.centroid_heuristics.find_vascular_centroids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_vascular_centroids</span></code></a>(pet_4d_img, ...[, ...])</p></td>
+<td><p>From PET data, find a vascular cluster.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.k_means_worker" title="stare_pet.starelib.centroid_heuristics.k_means_worker"><code class="xref py py-obj docutils literal notranslate"><span class="pre">k_means_worker</span></code></a>(arg_tuple)</p></td>
+<td><p>A worker function to calculate k-means for one k</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.label_best_centroid" title="stare_pet.starelib.centroid_heuristics.label_best_centroid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">label_best_centroid</span></code></a>(centroids[, best_label, ...])</p></td>
+<td><p>From a list of centroids, go through and label the best.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_background" title="stare_pet.starelib.centroid_heuristics.likely_background"><code class="xref py py-obj docutils literal notranslate"><span class="pre">likely_background</span></code></a>(c)</p></td>
+<td><p>Return true if centroid appears to be background.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_irreversible" title="stare_pet.starelib.centroid_heuristics.likely_irreversible"><code class="xref py py-obj docutils literal notranslate"><span class="pre">likely_irreversible</span></code></a>(c)</p></td>
+<td><p>Return true if centroid appears irreversible.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_irreversible_linear" title="stare_pet.starelib.centroid_heuristics.likely_irreversible_linear"><code class="xref py py-obj docutils literal notranslate"><span class="pre">likely_irreversible_linear</span></code></a>(c[, ...])</p></td>
+<td><p>Return true if centroid has a positive slope.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_noise" title="stare_pet.starelib.centroid_heuristics.likely_noise"><code class="xref py py-obj docutils literal notranslate"><span class="pre">likely_noise</span></code></a>(c)</p></td>
+<td><p>Return true if centroid appears to just be noise.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_peripheral" title="stare_pet.starelib.centroid_heuristics.likely_peripheral"><code class="xref py py-obj docutils literal notranslate"><span class="pre">likely_peripheral</span></code></a>(c)</p></td>
+<td><p>Return true if centroid appears peripheral.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.likely_vascular" title="stare_pet.starelib.centroid_heuristics.likely_vascular"><code class="xref py py-obj docutils literal notranslate"><span class="pre">likely_vascular</span></code></a>(c)</p></td>
+<td><p>Return true if centroid appears vascular.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.spatial_info_worker" title="stare_pet.starelib.centroid_heuristics.spatial_info_worker"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spatial_info_worker</span></code></a>(arg_tuple)</p></td>
+<td><p>A worker function to calculate spatial information for centroids</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.centroid_heuristics.unused_calculate_sparsity" title="stare_pet.starelib.centroid_heuristics.unused_calculate_sparsity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unused_calculate_sparsity</span></code></a>(centroids[, threshold])</p></td>
+<td><p>With each centroid, calculate sparsity of blob distribution.</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.likely_irreversible">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">likely_irreversible</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">c</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#likely_irreversible"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.likely_irreversible" title="Link to this definition"></a></dt>
+<dd><p>Return true if centroid appears irreversible.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>c</strong> (<a class="reference internal" href="stare_pet.starelib.centroid.html#stare_pet.starelib.centroid.Centroid" title="stare_pet.starelib.centroid.Centroid"><em>Centroid</em></a>) – The centroid to assess</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if irreversible, False otherwise</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.likely_irreversible_linear">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">likely_irreversible_linear</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">c</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_features</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_t0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#likely_irreversible_linear"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.likely_irreversible_linear" title="Link to this definition"></a></dt>
+<dd><p>Return true if centroid has a positive slope.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>c</strong> (<a class="reference internal" href="stare_pet.starelib.centroid.html#stare_pet.starelib.centroid.Centroid" title="stare_pet.starelib.centroid.Centroid"><em>Centroid</em></a>) – The centroid to assess</p></li>
+<li><p><strong>return_features</strong> – Return (slope, intercept) rather than a boolean</p></li>
+<li><p><strong>skip_t0</strong> – Calculate slope from all but the first point</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if centroid has a positive slope.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.likely_noise">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">likely_noise</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">c</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#likely_noise"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.likely_noise" title="Link to this definition"></a></dt>
+<dd><p>Return true if centroid appears to just be noise.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>c</strong> (<a class="reference internal" href="stare_pet.starelib.centroid.html#stare_pet.starelib.centroid.Centroid" title="stare_pet.starelib.centroid.Centroid"><em>Centroid</em></a>) – The centroid to assess</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if noise, False otherwise</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.likely_vascular">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">likely_vascular</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">c</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#likely_vascular"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.likely_vascular" title="Link to this definition"></a></dt>
+<dd><p>Return true if centroid appears vascular.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>c</strong> (<a class="reference internal" href="stare_pet.starelib.centroid.html#stare_pet.starelib.centroid.Centroid" title="stare_pet.starelib.centroid.Centroid"><em>Centroid</em></a>) – The centroid to assess</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if vascular, False otherwise</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.likely_background">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">likely_background</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">c</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#likely_background"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.likely_background" title="Link to this definition"></a></dt>
+<dd><p>Return true if centroid appears to be background.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>c</strong> (<a class="reference internal" href="stare_pet.starelib.centroid.html#stare_pet.starelib.centroid.Centroid" title="stare_pet.starelib.centroid.Centroid"><em>Centroid</em></a>) – The centroid to assess</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if background, False otherwise</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.likely_peripheral">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">likely_peripheral</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">c</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#likely_peripheral"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.likely_peripheral" title="Link to this definition"></a></dt>
+<dd><p>Return true if centroid appears peripheral.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>c</strong> (<a class="reference internal" href="stare_pet.starelib.centroid.html#stare_pet.starelib.centroid.Centroid" title="stare_pet.starelib.centroid.Centroid"><em>Centroid</em></a>) – The centroid to assess</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if peripheral, False otherwise</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.calculate_k_stability">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">calculate_k_stability</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centroids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">similarity_matrix</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#calculate_k_stability"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.calculate_k_stability" title="Link to this definition"></a></dt>
+<dd><p>Is a variant of the ‘best’ centroid found at multiple k’s?</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.unused_calculate_sparsity">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">unused_calculate_sparsity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centroids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">95</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#unused_calculate_sparsity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.unused_calculate_sparsity" title="Link to this definition"></a></dt>
+<dd><p>With each centroid, calculate sparsity of blob distribution.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>centroids</strong> – List of centroids</p></li>
+<li><p><strong>threshold</strong> – Sparsity threshold, and integer between 0 and 100</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>nothing; centroids are updated internally</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.calculate_old_confetti_score">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">calculate_old_confetti_score</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pet_img</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#calculate_old_confetti_score"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.calculate_old_confetti_score" title="Link to this definition"></a></dt>
+<dd><p>Score how likely the mask is to represent confetti-like clusters.</p>
+<p>A positive score indicates a high likelihood of confetti-like clusters.
+A negative score indicates a low likelihood of confetti-like clusters.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>mask</strong> – A 3D-shaped cluster mask</p></li>
+<li><p><strong>pet_img</strong> – Nifti PET image for shape and affine, not data</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.calculate_confetti_score">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">calculate_confetti_score</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pet_img</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#calculate_confetti_score"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.calculate_confetti_score" title="Link to this definition"></a></dt>
+<dd><p>Score how likely the mask is to represent confetti-like clusters.</p>
+<p>A positive score indicates a high likelihood of confetti-like clusters.
+A negative score indicates a low likelihood of confetti-like clusters.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>mask</strong> – A 3D-shaped cluster mask</p></li>
+<li><p><strong>pet_img</strong> – Nifti PET image for shape and affine, not data</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.calculate_spatial_info">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">calculate_spatial_info</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centroids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_cpus</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#calculate_spatial_info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.calculate_spatial_info" title="Link to this definition"></a></dt>
+<dd><p>Calculate centroid stats.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.spatial_info_worker">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">spatial_info_worker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">arg_tuple</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#spatial_info_worker"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.spatial_info_worker" title="Link to this definition"></a></dt>
+<dd><p>A worker function to calculate spatial information for centroids</p>
+<p>This worker can be launched in a separate process to calculate
+spatial information on a cluster/centroid.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.k_means_worker">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">k_means_worker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">arg_tuple</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#k_means_worker"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.k_means_worker" title="Link to this definition"></a></dt>
+<dd><p>A worker function to calculate k-means for one k</p>
+<p>This worker can be launched in a separate process to calculate k
+clusters, and save k-means results in a returnable dict.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.find_centroids">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">find_centroids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pet_4d_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ks</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mid_times</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_cpus</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">42</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#find_centroids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.find_centroids" title="Link to this definition"></a></dt>
+<dd><p>Step 1. From all PET data, find a vascular cluster.</p>
+<p>Loop over all values for k in ks, looking for clusters that
+exhibit vascular-like properties. Return the best possible
+cluster.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pet_4d_img</strong> (<em>ndarray</em>) – Nifti with 3D Array of timeseries, 4D overall</p></li>
+<li><p><strong>mask_img</strong> (<em>ndarray</em>) – Nifti with 3D Array of bool to mask pet_4d_img</p></li>
+<li><p><strong>ks</strong> (<em>iterable</em>) – Iterable of integers, each used as a k in k-means</p></li>
+<li><p><strong>mid_times</strong> (<em>iterable</em>) – will be stored alongside activity in TACs</p></li>
+<li><p><strong>num_cpus</strong> – How many CPUs to deploy on multiprocessing</p></li>
+<li><p><strong>verbose</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Set non-zero to increase logging, higher is more</p></li>
+<li><p><strong>random_seed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Allow setting the random seed, if desired</p></li>
+<li><p><strong>logger</strong> (<em>logging.logger</em>) – output comments here if available</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns tuple<span class="colon">:</span></dt>
+<dd class="field-even"><p>The best TAC, and all the TACs</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.label_best_centroid">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">label_best_centroid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centroids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">best_label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'best_overall'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_confetti</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#label_best_centroid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.label_best_centroid" title="Link to this definition"></a></dt>
+<dd><p>From a list of centroids, go through and label the best.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.find_vascular_centroids">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">find_vascular_centroids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pet_4d_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ks</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mid_times</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_cpus</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_confetti</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#find_vascular_centroids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.find_vascular_centroids" title="Link to this definition"></a></dt>
+<dd><p>From PET data, find a vascular cluster.</p>
+<p>Loop over all values for k in ks, looking for k-means clusters that
+exhibit vascular-like properties. Return the best possible
+cluster.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pet_4d_img</strong> (<em>ndarray</em>) – Nifti with 3D array of timeseries, 4D overall</p></li>
+<li><p><strong>mask_img</strong> (<em>ndarray</em>) – Nifti with 3D array of zero/non-zero values</p></li>
+<li><p><strong>ks</strong> (<em>iterable</em>) – Iterable of integers, each used as a k in k-means</p></li>
+<li><p><strong>step</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Which step of k-means, used for labeling centroids.</p></li>
+<li><p><strong>mid_times</strong> (<em>iterable</em>) – will be stored alongside activity in TACs</p></li>
+<li><p><strong>num_cpus</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – how many processes to use on finding centroids</p></li>
+<li><p><strong>keep_confetti</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – Whether to keep the confetti-like clusters</p></li>
+<li><p><strong>verbose</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Set non-zero to increase logging, higher is more</p></li>
+<li><p><strong>logger</strong> (<em>logging.logger</em>) – output comments here if available</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns tuple<span class="colon">:</span></dt>
+<dd class="field-even"><p>The best TAC, and all the TACs</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.build_similarity">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">build_similarity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centroids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order_by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#build_similarity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.build_similarity" title="Link to this definition"></a></dt>
+<dd><p>Calculate Dice similarity between centroids</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.consider_alternate_clusters">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">consider_alternate_clusters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centroids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_means_fits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_4d_image</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#consider_alternate_clusters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.consider_alternate_clusters" title="Link to this definition"></a></dt>
+<dd><p>After selecting the best cluster, look again for a better alternate.</p>
+<p>We probably have the best centroid, but if the next time point contains
+a centroid with a higher value AND a more spatially concise clustering,
+we should consider the runner-up time point a better bet. Even if that
+centroid was not ‘best_in_k’, because ‘best_in_k’ was also
+restricted to this same earliest peak. We explicitly want to see
+if the peak being too early caused us to miss a better option here.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>centroids</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – List of centroids</p></li>
+<li><p><strong>k_means_fits</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – List of fitted K-means calculations</p></li>
+<li><p><strong>source_4d_image</strong> (<em>Nifti1Image</em>) – The image used to compute the KMeans</p></li>
+<li><p><strong>verbose</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – How verbose should we be with our output?</p></li>
+<li><p><strong>logger</strong> – Logger instance</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if we changed the best cluster, False otherwise</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.centroid_heuristics.find_peripheral_centroids">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.centroid_heuristics.</span></span><span class="sig-name descname"><span class="pre">find_peripheral_centroids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pet_4d_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ks</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_cpus</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mid_times</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/centroid_heuristics.html#find_peripheral_centroids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.centroid_heuristics.find_peripheral_centroids" title="Link to this definition"></a></dt>
+<dd><p>Step 1. From all PET data, find a peripheral cluster.</p>
+<p>Loop over all values for k in ks, looking for clusters that
+exhibit peripheral-like properties. Return the best possible
+cluster.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pet_4d_img</strong> (<em>ndarray</em>) – Nifti containing timeseries</p></li>
+<li><p><strong>ks</strong> (<em>iterable</em>) – Iterable of integers, each used as a k in k-means</p></li>
+<li><p><strong>num_cpus</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – How many processes to use finding centroids</p></li>
+<li><p><strong>mid_times</strong> (<em>iterable</em>) – will be stored alongside activity in TACs</p></li>
+<li><p><strong>verbose</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Set non-zero to increase logging, higher is more</p></li>
+<li><p><strong>logger</strong> (<em>logging.logger</em>) – output comments here if available</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns tuple<span class="colon">:</span></dt>
+<dd class="field-even"><p>The best TAC, and all the TACs</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="stare_pet.starelib.centroid.html" class="btn btn-neutral float-left" title="stare_pet.starelib.centroid" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="stare_pet.starelib.clustering.html" class="btn btn-neutral float-right" title="stare_pet.starelib.clustering" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,315 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.fitting_models &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="stare_pet.starelib.loader" href="stare_pet.starelib.loader.html" />
+    <link rel="prev" title="stare_pet.starelib.fit_mean_tac" href="stare_pet.starelib.fit_mean_tac.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../classes.html">Core classes</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="stare_pet.stare_app.html">stare_pet.stare_app</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="stare_pet.starelib.html">stare_pet.starelib</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.boot_anchor.html">stare_pet.starelib.boot_anchor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid.html">stare_pet.starelib.centroid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid_heuristics.html">stare_pet.starelib.centroid_heuristics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.clustering.html">stare_pet.starelib.clustering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.colors.html">stare_pet.starelib.colors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.components.html">stare_pet.starelib.components</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.error.html">stare_pet.starelib.error</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fit_mean_tac.html">stare_pet.starelib.fit_mean_tac</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">stare_pet.starelib.fitting_models</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.fitting_models.root_mean_square"><code class="docutils literal notranslate"><span class="pre">root_mean_square()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.fitting_models.decay_model"><code class="docutils literal notranslate"><span class="pre">decay_model()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.fitting_models.decay_model_1"><code class="docutils literal notranslate"><span class="pre">decay_model_1()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.fitting_models.decay_model_2"><code class="docutils literal notranslate"><span class="pre">decay_model_2()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.fitting_models.func2tc_model"><code class="docutils literal notranslate"><span class="pre">func2tc_model()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.fitting_models.func2tc_model_opt"><code class="docutils literal notranslate"><span class="pre">func2tc_model_opt()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.fitting_models.randomize_stacked_exponential_parameters"><code class="docutils literal notranslate"><span class="pre">randomize_stacked_exponential_parameters()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.fitting_models.find_curve_fits"><code class="docutils literal notranslate"><span class="pre">find_curve_fits()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.fitting_models.source_to_target_tissue_model"><code class="docutils literal notranslate"><span class="pre">source_to_target_tissue_model()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.fitting_models.solve_stttm"><code class="docutils literal notranslate"><span class="pre">solve_stttm()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.fitting_models.TwoTissueCompartmentModel"><code class="docutils literal notranslate"><span class="pre">TwoTissueCompartmentModel</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.loader.html">stare_pet.starelib.loader</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.minimize_cost.html">stare_pet.starelib.minimize_cost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.mp_queues.html">stare_pet.starelib.mp_queues</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.partial_volume.html">stare_pet.starelib.partial_volume</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.plotting.html">stare_pet.starelib.plotting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.rendering.html">stare_pet.starelib.rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.report.html">stare_pet.starelib.report</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.results.html">stare_pet.starelib.results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.stare_results.html">stare_pet.starelib.stare_results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.timeactivitycurve.html">stare_pet.starelib.timeactivitycurve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.util.html">stare_pet.starelib.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.vascular_correction.html">stare_pet.starelib.vascular_correction</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../api.html">API reference</a></li>
+          <li class="breadcrumb-item"><a href="stare_pet.starelib.html">stare_pet.starelib</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.fitting_models</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/_autosummary/stare_pet.starelib.fitting_models.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-stare_pet.starelib.fitting_models">
+<span id="stare-pet-starelib-fitting-models"></span><h1>stare_pet.starelib.fitting_models<a class="headerlink" href="#module-stare_pet.starelib.fitting_models" title="Link to this heading"></a></h1>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.fitting_models.decay_model" title="stare_pet.starelib.fitting_models.decay_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decay_model</span></code></a>(x, c1, lambda1, c2, lambda2, c3, ...)</p></td>
+<td><p>Use e**(-x) as an exponential decay motif, but stack three of them, each with a different coefficient (magnitude shift) and lambda (steepener)</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.fitting_models.decay_model_1" title="stare_pet.starelib.fitting_models.decay_model_1"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decay_model_1</span></code></a>(xs, c1, lambda1)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.fitting_models.decay_model_2" title="stare_pet.starelib.fitting_models.decay_model_2"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decay_model_2</span></code></a>(xs, c1, lambda1, c2, lambda2)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.fitting_models.find_curve_fits" title="stare_pet.starelib.fitting_models.find_curve_fits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_curve_fits</span></code></a>(f, x, y[, sigmas, ...])</p></td>
+<td><p>Find several options for fitting data to our model.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.fitting_models.func2tc_model" title="stare_pet.starelib.fitting_models.func2tc_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">func2tc_model</span></code></a>(xs, uniform_mid_times, ...[, ...])</p></td>
+<td><p>Runs two tissue compartment (2TC) models</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.fitting_models.func2tc_model_opt" title="stare_pet.starelib.fitting_models.func2tc_model_opt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">func2tc_model_opt</span></code></a>(xs, uniform_mid_times, ...)</p></td>
+<td><p>Runs two tissue compartment (2TC) models, optimized</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.fitting_models.randomize_stacked_exponential_parameters" title="stare_pet.starelib.fitting_models.randomize_stacked_exponential_parameters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">randomize_stacked_exponential_parameters</span></code></a>([...])</p></td>
+<td><p>Use init_params, if provided, and randomize other parameters.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.fitting_models.root_mean_square" title="stare_pet.starelib.fitting_models.root_mean_square"><code class="xref py py-obj docutils literal notranslate"><span class="pre">root_mean_square</span></code></a>(actual, predicted)</p></td>
+<td><p>Return the RMS error between actual and predicted values.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.fitting_models.solve_stttm" title="stare_pet.starelib.fitting_models.solve_stttm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">solve_stttm</span></code></a>(x, i, source_tac, uniform_tac, ...)</p></td>
+<td><p>Calculate s2ttm from (regions * 3)-length array of parameters</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.fitting_models.source_to_target_tissue_model" title="stare_pet.starelib.fitting_models.source_to_target_tissue_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_to_target_tissue_model</span></code></a>(src_ks, ...)</p></td>
+<td><p>The primary model for rotating source-to-target parameter estimates</p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Classes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.fitting_models.TwoTissueCompartmentModel" title="stare_pet.starelib.fitting_models.TwoTissueCompartmentModel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TwoTissueCompartmentModel</span></code></a>(k1, k2, k3[, desc])</p></td>
+<td><p>Save parameters for a 2TC model</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.fitting_models.root_mean_square">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.fitting_models.</span></span><span class="sig-name descname"><span class="pre">root_mean_square</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">actual</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">predicted</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/fitting_models.html#root_mean_square"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.fitting_models.root_mean_square" title="Link to this definition"></a></dt>
+<dd><p>Return the RMS error between actual and predicted values.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>actual</strong> (<em>ndarray</em>) – Measured values</p></li>
+<li><p><strong>predicted</strong> (<em>ndarray</em>) – Predicted or modeled values</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Root sum of squared error</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.fitting_models.decay_model">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.fitting_models.</span></span><span class="sig-name descname"><span class="pre">decay_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lambda1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lambda2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lambda3</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/fitting_models.html#decay_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.fitting_models.decay_model" title="Link to this definition"></a></dt>
+<dd><p>Use e**(-x) as an exponential decay motif, but stack three of them,
+each with a different coefficient (magnitude shift)
+and lambda (steepener)</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.fitting_models.decay_model_1">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.fitting_models.</span></span><span class="sig-name descname"><span class="pre">decay_model_1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lambda1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/fitting_models.html#decay_model_1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.fitting_models.decay_model_1" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.fitting_models.decay_model_2">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.fitting_models.</span></span><span class="sig-name descname"><span class="pre">decay_model_2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lambda1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lambda2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/fitting_models.html#decay_model_2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.fitting_models.decay_model_2" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.fitting_models.func2tc_model">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.fitting_models.</span></span><span class="sig-name descname"><span class="pre">func2tc_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uniform_mid_times</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mid_times</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">full_boot_curve_fit_uniform</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'FDG'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/fitting_models.html#func2tc_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.fitting_models.func2tc_model" title="Link to this definition"></a></dt>
+<dd><p>Runs two tissue compartment (2TC) models</p>
+<p>see [Turku](<a class="reference external" href="http://www.turkupetcentre.net/petanalysis/model_2tcm.html">http://www.turkupetcentre.net/petanalysis/model_2tcm.html</a>)</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.fitting_models.func2tc_model_opt">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.fitting_models.</span></span><span class="sig-name descname"><span class="pre">func2tc_model_opt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uniform_mid_times</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mid_times</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">full_boot_curve_fit_uniform</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'FDG'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/fitting_models.html#func2tc_model_opt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.fitting_models.func2tc_model_opt" title="Link to this definition"></a></dt>
+<dd><p>Runs two tissue compartment (2TC) models, optimized</p>
+<p>see [Turku](<a class="reference external" href="http://www.turkupetcentre.net/petanalysis/model_2tcm.html">http://www.turkupetcentre.net/petanalysis/model_2tcm.html</a>)</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.fitting_models.randomize_stacked_exponential_parameters">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.fitting_models.</span></span><span class="sig-name descname"><span class="pre">randomize_stacked_exponential_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">6</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">init_params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/fitting_models.html#randomize_stacked_exponential_parameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.fitting_models.randomize_stacked_exponential_parameters" title="Link to this definition"></a></dt>
+<dd><p>Use init_params, if provided, and randomize other parameters.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – how many parameters to return</p></li>
+<li><p><strong>init_params</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – Specified parameters to use</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>list of parameters</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.fitting_models.find_curve_fits">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.fitting_models.</span></span><span class="sig-name descname"><span class="pre">find_curve_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">f</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sigmas</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">success_limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">failure_limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4096</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/fitting_models.html#find_curve_fits"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.fitting_models.find_curve_fits" title="Link to this definition"></a></dt>
+<dd><p>Find several options for fitting data to our model.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>f</strong> (<em>function</em>) – the curve to fit, returns a y for any x</p></li>
+<li><p><strong>x</strong> (<em>ndarray</em>) – actual x values to fit</p></li>
+<li><p><strong>y</strong> (<em>ndarray</em>) – actual y values to fit</p></li>
+<li><p><strong>sigmas</strong> (<em>ndarray</em>) – Optionally, provide uncertainty as SD</p></li>
+<li><p><strong>success_limit</strong> – How many fits should be found and returned</p></li>
+<li><p><strong>failure_limit</strong> – How many failures before we give up</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>a list of dicts, each representing one fit curve</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.fitting_models.source_to_target_tissue_model">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.fitting_models.</span></span><span class="sig-name descname"><span class="pre">source_to_target_tissue_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">src_ks</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tgt_ks</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uniform_tac</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/fitting_models.html#source_to_target_tissue_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.fitting_models.source_to_target_tissue_model" title="Link to this definition"></a></dt>
+<dd><p>The primary model for rotating source-to-target parameter estimates</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>src_ks</strong> (<em>np.array</em>) – parameter estimates, in a [ks] array</p></li>
+<li><p><strong>tgt_ks</strong> (<em>np.array</em>) – parameter estimates, in a [regions x ks] array</p></li>
+<li><p><strong>source_tac</strong> (<em>np.array</em>) – Corrected Time Activity Curve for source</p></li>
+<li><p><strong>uniform_tac</strong> (<em>np.array</em>) – Time Activity Curve at uniform hi-res</p></li>
+</ul>
+</dd>
+</dl>
+<p>st2model needs k1, k2, k3 from each region (6 regions -&gt; 18 ks)
+one of six is source, the other five are target</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.fitting_models.solve_stttm">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.fitting_models.</span></span><span class="sig-name descname"><span class="pre">solve_stttm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">i</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uniform_tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_weights</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tac_weights</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_tacs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ki_peaks</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/fitting_models.html#solve_stttm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.fitting_models.solve_stttm" title="Link to this definition"></a></dt>
+<dd><p>Calculate s2ttm from (regions * 3)-length array of parameters</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="stare_pet.starelib.fitting_models.TwoTissueCompartmentModel">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.fitting_models.</span></span><span class="sig-name descname"><span class="pre">TwoTissueCompartmentModel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/fitting_models.html#TwoTissueCompartmentModel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.fitting_models.TwoTissueCompartmentModel" title="Link to this definition"></a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Save parameters for a 2TC model</p>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="stare_pet.starelib.fit_mean_tac.html" class="btn btn-neutral float-left" title="stare_pet.starelib.fit_mean_tac" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="stare_pet.starelib.loader.html" class="btn btn-neutral float-right" title="stare_pet.starelib.loader" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

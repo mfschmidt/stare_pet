@@ -1,0 +1,402 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.timeactivitycurve &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.timeactivitycurve</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for stare_pet.starelib.timeactivitycurve</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">characterize_mid_times</span>
+
+
+<div class="viewcode-block" id="TimeActivityCurve">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">TimeActivityCurve</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Object representation of a Time Activity Curve</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                 <span class="n">activity</span><span class="p">,</span>
+                 <span class="n">timepoints</span><span class="p">,</span>
+                 <span class="n">source</span><span class="p">,</span>
+                 <span class="n">activity_units</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">time_units</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">missing_timepoints</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">sd</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; Centroid constructor &quot;&quot;&quot;</span>
+
+        <span class="c1"># Specified properties</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">activity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">activity</span><span class="p">)</span>  <span class="c1"># ndarray shaped ~ (25,)</span>
+        <span class="c1"># At least one set of FDG timepoints has noise beyond the 4th decimal</span>
+        <span class="c1"># point that causes an extra timepoint to be added to the hi-res TAC.</span>
+        <span class="c1"># Rounding to the nearest millisecond prevents this problem.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">timepoints</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span>
+            <span class="nb">round</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">timepoints</span>
+        <span class="p">])</span>  <span class="c1"># ndarray shaped ~ (1000000, )</span>
+        <span class="k">if</span> <span class="n">activity_units</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">activity_units</span> <span class="o">=</span> <span class="n">activity_units</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">activity_units</span> <span class="o">=</span> <span class="s2">&quot;Beq&quot;</span>
+        <span class="k">if</span> <span class="n">time_units</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">time_units</span> <span class="o">=</span> <span class="n">time_units</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># A very short PET scan is 5 minutes, or 300 seconds</span>
+            <span class="c1"># A very long PET scan is 180 minutes, or 10800 seconds</span>
+            <span class="c1"># So we assume t&lt;250 must be in minutes, t&gt;250 in seconds</span>
+            <span class="k">if</span> <span class="nb">max</span><span class="p">(</span><span class="n">timepoints</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">250</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">time_units</span> <span class="o">=</span> <span class="s2">&quot;min&quot;</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">time_units</span> <span class="o">=</span> <span class="s2">&quot;sec&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sd</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">sd</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sd</span><span class="p">)</span>  <span class="c1"># ndarray ~ (25,)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">source</span> <span class="o">=</span> <span class="n">source</span>  <span class="c1"># where did this centroid come from</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>  <span class="c1"># what I should call this TAC in a figure legend</span>
+
+        <span class="k">if</span> <span class="n">missing_timepoints</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">missing_timepoints</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">missing_timepoints</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">missing_timepoints</span><span class="p">)</span>
+
+        <span class="c1"># Each centroid can also contain {label: value} features,</span>
+        <span class="c1"># initialized as an empty dict.</span>
+        <span class="c1"># An example would be</span>
+        <span class="c1"># {&quot;likely_noise&quot;: True, &quot;likely_irreversible&quot;: False}</span>
+        <span class="c1"># to label this centroid with those features.</span>
+        <span class="c1"># To use this, first initialize the Centroid with __init__,</span>
+        <span class="c1"># then add features to it like</span>
+        <span class="c1">#   c.features[&quot;label&quot;] = value</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">features</span> <span class="o">=</span> <span class="p">{}</span>
+
+        <span class="c1"># Calculated properties</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">peak_value</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">)</span>
+
+        <span class="c1"># Determine smoothness of time axis, and save value</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">has_uniform_time_delta</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">uniform_time_delta</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_find_uniform_time_delta</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">)</span><span class="si">}</span><span class="s2"> samples from </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="si">}</span><span class="s2">&quot;</span>
+
+<div class="viewcode-block" id="TimeActivityCurve.to_dict">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.to_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+            <span class="s2">&quot;timepoints&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span>
+            <span class="s2">&quot;time_units&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">time_units</span><span class="p">,</span>
+            <span class="s2">&quot;activity&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">,</span>
+            <span class="s2">&quot;activity_units&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">activity_units</span><span class="p">,</span>
+            <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span>
+            <span class="s2">&quot;peak_index&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">,</span>
+            <span class="s2">&quot;peak_value&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">peak_value</span><span class="p">,</span>
+            <span class="s2">&quot;auc&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">auc</span><span class="p">(),</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">features</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="n">f</span><span class="p">],</span> <span class="nb">tuple</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">thing</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="n">f</span><span class="p">]):</span>
+                    <span class="n">d</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;feature_</span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">thing</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="n">f</span><span class="p">],</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="n">f</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                    <span class="n">d</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;feature_</span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="n">f</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+                <span class="k">pass</span>  <span class="c1"># skip arrays, they don&#39;t need to get saved to dataframes</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="n">f</span><span class="p">],</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
+                <span class="k">pass</span>  <span class="c1"># skip dataframes, they don&#39;t need to get saved into dataframes</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">d</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;feature_</span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="n">f</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">d</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_find_uniform_time_delta</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># * Note that &#39;i&#39; intentionally accesses the item just prior to</span>
+        <span class="c1">#   the value retrieved in enumeration, which is offset from zero.</span>
+        <span class="c1"># * Also note that the 10000 limits the precision of the deltas so</span>
+        <span class="c1">#   float-encoding error is not responsible for mismatched time deltas.</span>
+        <span class="n">deltas</span> <span class="o">=</span> <span class="nb">set</span><span class="p">([</span>
+            <span class="nb">round</span><span class="p">((</span><span class="n">t</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="o">*</span> <span class="mi">10000</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+        <span class="p">])</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">deltas</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">has_uniform_time_delta</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">uniform_time_delta</span> <span class="o">=</span> <span class="n">deltas</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span> <span class="o">/</span> <span class="mi">10000</span>
+
+<div class="viewcode-block" id="TimeActivityCurve.pre_peak_activity">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.pre_peak_activity">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pre_peak_activity</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.post_peak_activity">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.post_peak_activity">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">post_peak_activity</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">:]</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.pre_peak_timepoints">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.pre_peak_timepoints">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pre_peak_timepoints</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.post_peak_timepoints">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.post_peak_timepoints">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">post_peak_timepoints</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">:]</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.pre_peak_sd">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.pre_peak_sd">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pre_peak_sd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sd</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">sd</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.post_peak_sd">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.post_peak_sd">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">post_peak_sd</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sd</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">sd</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">:]</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.auc">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.auc">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">auc</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">y</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">timepoints</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.weights">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.weights">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">weights</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">&#39;sqrt&#39;</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; Determine weights, based on timepoints, by method</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+
+        <span class="c1"># Calculate start, mid, and end timepoints for each sample</span>
+        <span class="n">time_df</span> <span class="o">=</span> <span class="n">characterize_mid_times</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">missing_timepoints</span>
+        <span class="p">)</span>
+        <span class="c1"># But drop those from missing_timepoints</span>
+        <span class="n">time_df</span> <span class="o">=</span> <span class="n">time_df</span><span class="p">[</span><span class="n">time_df</span><span class="p">[</span><span class="s1">&#39;used&#39;</span><span class="p">]]</span>
+
+        <span class="c1"># Then return weights, based on used samples, not skipped</span>
+        <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s1">&#39;duration&#39;</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">time_df</span><span class="p">[</span><span class="s1">&#39;duration&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># For &#39;sqrt&#39; and anything else not covered</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">time_df</span><span class="p">[</span><span class="s1">&#39;duration&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.sigmas">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.sigmas">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">sigmas</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">&#39;sqrt&#39;</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; Determine sigmas, based on weights</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">weights</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">)))</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.pre_peak_weights">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.pre_peak_weights">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pre_peak_weights</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">&#39;sqrt&#39;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">weights</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">)[:</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.post_peak_weights">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.post_peak_weights">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">post_peak_weights</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">&#39;sqrt&#39;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">weights</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">)[</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">:]</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.pre_peak_sigmas">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.pre_peak_sigmas">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pre_peak_sigmas</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">&#39;sqrt&#39;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigmas</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">)[:</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.post_peak_sigmas">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.post_peak_sigmas">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">post_peak_sigmas</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">&#39;sqrt&#39;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigmas</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">)[</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">:]</span></div>
+
+
+<div class="viewcode-block" id="TimeActivityCurve.get_uniform_time_curve">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.timeactivitycurve.html#stare_pet.starelib.timeactivitycurve.TimeActivityCurve.get_uniform_time_curve">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_uniform_time_curve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="mf">0.10</span><span class="p">,</span> <span class="n">interpolation</span><span class="o">=</span><span class="s1">&#39;linear&#39;</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; Evenly space timepoints from uneven sampling</span>
+
+<span class="sd">            Betsy&#39;s matlab version only stored a peak_index value</span>
+<span class="sd">            in the fit vascular tac, not the pvc-corrected vascular tac. So we</span>
+<span class="sd">            needed two tacs to piece together a higher resolution interpolation.</span>
+<span class="sd">            Because we use a TimeActivityCurve object where every TAC has both</span>
+<span class="sd">            activity and timepoints and the ability to calculate its own peak,</span>
+<span class="sd">            only one TAC is necessary here.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+
+        <span class="c1"># Interpolate a higher-resolution x-axis time data from TAC data</span>
+        <span class="c1"># In matlab test, results in a 551-length vector from 0.0 to 55.0</span>
+        <span class="c1"># from 11 pre-peak 0.0 to 1.0 and 540 post-peak 1.1 to 55.0</span>
+        <span class="n">pre_peak_time_uniform</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span>
+            <span class="n">start</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+            <span class="n">stop</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">post_peak_timepoints</span><span class="p">()[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">1</span><span class="p">),</span>
+            <span class="n">step</span><span class="o">=</span><span class="n">spacing</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">post_peak_time_uniform</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span>
+            <span class="n">start</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">post_peak_timepoints</span><span class="p">()[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">1</span><span class="p">),</span>
+            <span class="n">stop</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">spacing</span><span class="p">,</span>
+            <span class="n">step</span><span class="o">=</span><span class="n">spacing</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">complete_time_uniform</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span>
+            <span class="n">pre_peak_time_uniform</span><span class="p">,</span> <span class="n">post_peak_time_uniform</span><span class="p">,</span>
+        <span class="p">])</span>
+
+        <span class="c1"># Interpolate higher-resolution y-axis activity from TAC data</span>
+        <span class="c1"># Interpolate values from sparse to hi-res, then clip low end to 0.0.</span>
+        <span class="c1"># DIFF:</span>
+        <span class="c1">#   Numpy&#39;s interpolator flattens at the end; matlab&#39;s shoots higher.</span>
+        <span class="c1"># NOTE:</span>
+        <span class="c1">#   pvc_mean_tac is the best estimate of pre-peak activity so far.</span>
+        <span class="c1">#   vascular_tac has been interpolated to high-res and back.</span>
+        <span class="c1">#   xp &amp; fp must have same # of samples, so align both to time_curve.</span>
+        <span class="k">if</span> <span class="n">interpolation</span> <span class="o">==</span> <span class="s1">&#39;linear&#39;</span><span class="p">:</span>
+            <span class="n">pre_peak_vasctac_uniform</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span>
+                <span class="n">pre_peak_time_uniform</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">pre_peak_timepoints</span><span class="p">(),</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">],</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">pre_peak_vasctac_uniform</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span>
+                <span class="n">pre_peak_time_uniform</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">pre_peak_timepoints</span><span class="p">(),</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">activity</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">peak_index</span><span class="p">],</span>
+            <span class="p">)</span>
+        <span class="c1"># Clean up any errant points</span>
+        <span class="n">pre_peak_vasctac_uniform</span><span class="p">[(</span>
+            <span class="p">(</span><span class="n">pre_peak_vasctac_uniform</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">pre_peak_vasctac_uniform</span><span class="p">)</span>
+        <span class="p">)]</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="n">num_post_peak</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">complete_time_uniform</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">pre_peak_vasctac_uniform</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="c1"># We model only the pre-peak data, leave post-peak for later</span>
+        <span class="n">post_peak_vasctac_uniform</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="p">]</span> <span class="o">*</span> <span class="n">num_post_peak</span><span class="p">)</span>
+        <span class="n">boot_curve_activity_uniform</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span>
+            <span class="n">pre_peak_vasctac_uniform</span><span class="p">,</span> <span class="n">post_peak_vasctac_uniform</span><span class="p">,</span>
+        <span class="p">])</span>
+
+        <span class="c1"># Ensure the fit is uniformly sampled.</span>
+        <span class="n">deltas</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">last_t</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">complete_time_uniform</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">j</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">deltas</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">t</span> <span class="o">-</span> <span class="n">last_t</span><span class="p">)</span>
+            <span class="n">last_t</span> <span class="o">=</span> <span class="n">t</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">deltas</span><span class="p">))</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">deltas</span><span class="p">)))</span> <span class="o">&gt;</span> <span class="mf">0.0000001</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">&quot;Impossibly, the predetermined times are non-uniform!&quot;</span>
+            <span class="p">)</span>
+
+        <span class="c1"># This is NOT fit, just expanded on the time axis, with a bunch of NaNs</span>
+        <span class="k">return</span> <span class="n">TimeActivityCurve</span><span class="p">(</span>
+            <span class="n">activity</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">boot_curve_activity_uniform</span><span class="p">),</span>
+            <span class="n">timepoints</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">complete_time_uniform</span><span class="p">),</span>
+            <span class="n">source</span><span class="o">=</span><span class="s2">&quot;uniform_interpolator&quot;</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="s2">&quot;uniform_time_only&quot;</span><span class="p">,</span>
+        <span class="p">)</span></div>
+</div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+stare\_pet.starelib.colors
+==========================
+
+.. automodule:: stare_pet.starelib.colors
+
+   

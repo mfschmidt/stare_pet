@@ -1,0 +1,545 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.plotting &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="stare_pet.starelib.rendering" href="stare_pet.starelib.rendering.html" />
+    <link rel="prev" title="stare_pet.starelib.partial_volume" href="stare_pet.starelib.partial_volume.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../classes.html">Core classes</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="stare_pet.stare_app.html">stare_pet.stare_app</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="stare_pet.starelib.html">stare_pet.starelib</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.boot_anchor.html">stare_pet.starelib.boot_anchor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid.html">stare_pet.starelib.centroid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid_heuristics.html">stare_pet.starelib.centroid_heuristics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.clustering.html">stare_pet.starelib.clustering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.colors.html">stare_pet.starelib.colors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.components.html">stare_pet.starelib.components</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.error.html">stare_pet.starelib.error</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fit_mean_tac.html">stare_pet.starelib.fit_mean_tac</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fitting_models.html">stare_pet.starelib.fitting_models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.loader.html">stare_pet.starelib.loader</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.minimize_cost.html">stare_pet.starelib.minimize_cost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.mp_queues.html">stare_pet.starelib.mp_queues</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.partial_volume.html">stare_pet.starelib.partial_volume</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">stare_pet.starelib.plotting</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.palette_from_tac_regions"><code class="docutils literal notranslate"><span class="pre">palette_from_tac_regions()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.tacs_to_plottable_dataframe"><code class="docutils literal notranslate"><span class="pre">tacs_to_plottable_dataframe()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_vascular_tacs"><code class="docutils literal notranslate"><span class="pre">plot_vascular_tacs()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.prep_data"><code class="docutils literal notranslate"><span class="pre">prep_data()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_top_centroids_atlas"><code class="docutils literal notranslate"><span class="pre">plot_top_centroids_atlas()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_detailed_tacs"><code class="docutils literal notranslate"><span class="pre">plot_detailed_tacs()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_tac_fits"><code class="docutils literal notranslate"><span class="pre">plot_tac_fits()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_before_and_after_tacs"><code class="docutils literal notranslate"><span class="pre">plot_before_and_after_tacs()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.winsorize_curves"><code class="docutils literal notranslate"><span class="pre">winsorize_curves()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_bootstrap_curves"><code class="docutils literal notranslate"><span class="pre">plot_bootstrap_curves()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.draw_bounds_and_peak"><code class="docutils literal notranslate"><span class="pre">draw_bounds_and_peak()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_density"><code class="docutils literal notranslate"><span class="pre">plot_density()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_regional_densities"><code class="docutils literal notranslate"><span class="pre">plot_regional_densities()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.gen_biased_color"><code class="docutils literal notranslate"><span class="pre">gen_biased_color()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.prep_curve_df"><code class="docutils literal notranslate"><span class="pre">prep_curve_df()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_tac_with_sd_lines"><code class="docutils literal notranslate"><span class="pre">plot_tac_with_sd_lines()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_many_curves"><code class="docutils literal notranslate"><span class="pre">plot_many_curves()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.melt_tac_dataframe"><code class="docutils literal notranslate"><span class="pre">melt_tac_dataframe()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_stare_tac_fits"><code class="docutils literal notranslate"><span class="pre">plot_stare_tac_fits()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_all_stare_tac_fits"><code class="docutils literal notranslate"><span class="pre">plot_all_stare_tac_fits()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_ks"><code class="docutils literal notranslate"><span class="pre">plot_ks()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_cluster_comparisons"><code class="docutils literal notranslate"><span class="pre">plot_cluster_comparisons()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.line_props_from_tac"><code class="docutils literal notranslate"><span class="pre">line_props_from_tac()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.tacs_from_ics"><code class="docutils literal notranslate"><span class="pre">tacs_from_ics()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_components"><code class="docutils literal notranslate"><span class="pre">plot_components()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_mixing_matrix"><code class="docutils literal notranslate"><span class="pre">plot_mixing_matrix()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_pca_variance"><code class="docutils literal notranslate"><span class="pre">plot_pca_variance()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.plotting.plot_confetti_score_on_mask_z"><code class="docutils literal notranslate"><span class="pre">plot_confetti_score_on_mask_z()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.rendering.html">stare_pet.starelib.rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.report.html">stare_pet.starelib.report</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.results.html">stare_pet.starelib.results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.stare_results.html">stare_pet.starelib.stare_results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.timeactivitycurve.html">stare_pet.starelib.timeactivitycurve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.util.html">stare_pet.starelib.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.vascular_correction.html">stare_pet.starelib.vascular_correction</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../api.html">API reference</a></li>
+          <li class="breadcrumb-item"><a href="stare_pet.starelib.html">stare_pet.starelib</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.plotting</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/_autosummary/stare_pet.starelib.plotting.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-stare_pet.starelib.plotting">
+<span id="stare-pet-starelib-plotting"></span><h1>stare_pet.starelib.plotting<a class="headerlink" href="#module-stare_pet.starelib.plotting" title="Link to this heading"></a></h1>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.draw_bounds_and_peak" title="stare_pet.starelib.plotting.draw_bounds_and_peak"><code class="xref py py-obj docutils literal notranslate"><span class="pre">draw_bounds_and_peak</span></code></a>(values, color, ax[, ...])</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.gen_biased_color" title="stare_pet.starelib.plotting.gen_biased_color"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gen_biased_color</span></code></a>(col_name)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.line_props_from_tac" title="stare_pet.starelib.plotting.line_props_from_tac"><code class="xref py py-obj docutils literal notranslate"><span class="pre">line_props_from_tac</span></code></a>(tac)</p></td>
+<td><p>Provide line styles for different classes of TAC.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.melt_tac_dataframe" title="stare_pet.starelib.plotting.melt_tac_dataframe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">melt_tac_dataframe</span></code></a>(df, t)</p></td>
+<td><p>Format a wide regional TAC dataframe into a long plottable dataframe.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.palette_from_tac_regions" title="stare_pet.starelib.plotting.palette_from_tac_regions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">palette_from_tac_regions</span></code></a>(data)</p></td>
+<td><p>Generate a palette to cover all regions in data.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_all_stare_tac_fits" title="stare_pet.starelib.plotting.plot_all_stare_tac_fits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_all_stare_tac_fits</span></code></a>(tac_data, mid_times, ...)</p></td>
+<td><p>Plot TACs from simulated annealing fitting,</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_before_and_after_tacs" title="stare_pet.starelib.plotting.plot_before_and_after_tacs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_before_and_after_tacs</span></code></a>(before_tacs, ...)</p></td>
+<td><p>Plot two versions of each TAC.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_bootstrap_curves" title="stare_pet.starelib.plotting.plot_bootstrap_curves"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_bootstrap_curves</span></code></a>(curves, time_tac, ...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_cluster_comparisons" title="stare_pet.starelib.plotting.plot_cluster_comparisons"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_cluster_comparisons</span></code></a>(probability_mask, ...)</p></td>
+<td><p>Plot a voxel-wise histogram and a cluster-wise strip plot.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_components" title="stare_pet.starelib.plotting.plot_components"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_components</span></code></a>(mixing_matrix, original_data)</p></td>
+<td><p>Plot each component in the mixing matrix.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_confetti_score_on_mask_z" title="stare_pet.starelib.plotting.plot_confetti_score_on_mask_z"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_confetti_score_on_mask_z</span></code></a>(data[, name])</p></td>
+<td><p>Plot the positive and negative evidence a given mask is &quot;just confetti&quot;</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_density" title="stare_pet.starelib.plotting.plot_density"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_density</span></code></a>(rate_constants, ax[, ...])</p></td>
+<td><p>Plot densities</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_detailed_tacs" title="stare_pet.starelib.plotting.plot_detailed_tacs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_detailed_tacs</span></code></a>(data[, title, palette, ...])</p></td>
+<td><p>Plot a time activity curve (TAC), in three panels</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_ks" title="stare_pet.starelib.plotting.plot_ks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_ks</span></code></a>(py_data, ml_data[, title, figsize])</p></td>
+<td><p>Plot k values</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_many_curves" title="stare_pet.starelib.plotting.plot_many_curves"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_many_curves</span></code></a>(primary_curves, ...[, ...])</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_mixing_matrix" title="stare_pet.starelib.plotting.plot_mixing_matrix"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_mixing_matrix</span></code></a>(mixing_matrix[, title, ...])</p></td>
+<td><p>Plot the mixing matrix itself.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_pca_variance" title="stare_pet.starelib.plotting.plot_pca_variance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_pca_variance</span></code></a>(pca_transformer[, title, ...])</p></td>
+<td><p>Plot the mixing matrix itself.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_regional_densities" title="stare_pet.starelib.plotting.plot_regional_densities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_regional_densities</span></code></a>(region_names, ...[, ...])</p></td>
+<td><p>Plot all regions in a figure.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_stare_tac_fits" title="stare_pet.starelib.plotting.plot_stare_tac_fits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_stare_tac_fits</span></code></a>(tac_data, mid_times, ...)</p></td>
+<td><p>Plot TACs from simulated annealing fitting,</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_tac_fits" title="stare_pet.starelib.plotting.plot_tac_fits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_tac_fits</span></code></a>(fit_data, param_data[, title, ...])</p></td>
+<td><p>Plot the fits contained in the fit_data dict.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_tac_with_sd_lines" title="stare_pet.starelib.plotting.plot_tac_with_sd_lines"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_tac_with_sd_lines</span></code></a>(tac, ax[, color, ...])</p></td>
+<td><p>Plot one TAC, with its SD boundaries.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_top_centroids_atlas" title="stare_pet.starelib.plotting.plot_top_centroids_atlas"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_top_centroids_atlas</span></code></a>(step_1_mask_img, ...)</p></td>
+<td><p>Plot the PET average background and masks over the top.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.plot_vascular_tacs" title="stare_pet.starelib.plotting.plot_vascular_tacs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_vascular_tacs</span></code></a>(data[, vascular_color, ...])</p></td>
+<td><p>Plot a time activity curve (TAC), in one panel</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.prep_curve_df" title="stare_pet.starelib.plotting.prep_curve_df"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prep_curve_df</span></code></a>(df, base_tac, src_abbr, src_name)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.prep_data" title="stare_pet.starelib.plotting.prep_data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prep_data</span></code></a>(data)</p></td>
+<td><p>Attempt to turn any data into a plottable dataframe.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.tacs_from_ics" title="stare_pet.starelib.plotting.tacs_from_ics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tacs_from_ics</span></code></a>(mixing_matrix, original_data)</p></td>
+<td><p>Return positive and negative components of each col of a mixing matrix.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.tacs_to_plottable_dataframe" title="stare_pet.starelib.plotting.tacs_to_plottable_dataframe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tacs_to_plottable_dataframe</span></code></a>(tacs)</p></td>
+<td><p>Format dictionaries into a plottable dataframe</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.plotting.winsorize_curves" title="stare_pet.starelib.plotting.winsorize_curves"><code class="xref py py-obj docutils literal notranslate"><span class="pre">winsorize_curves</span></code></a>(curves[, sds])</p></td>
+<td><p>Remove outliers and return subset of curves.</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.palette_from_tac_regions">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">palette_from_tac_regions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#palette_from_tac_regions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.palette_from_tac_regions" title="Link to this definition"></a></dt>
+<dd><p>Generate a palette to cover all regions in data.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.tacs_to_plottable_dataframe">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">tacs_to_plottable_dataframe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tacs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#tacs_to_plottable_dataframe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.tacs_to_plottable_dataframe" title="Link to this definition"></a></dt>
+<dd><p>Format dictionaries into a plottable dataframe</p>
+<p>From centroid tacs data and corresponding timepoints,
+create a dataframe that makes seaborn plotting seamless.</p>
+<p>If any frames are being ignored, each centroid’s time points
+and the times time points should both have already removed
+the same frames, so they are synchronized.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>tacs</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – list of all centroids as dicts</p>
+</dd>
+<dt class="field-even">Returns DataFrame<span class="colon">:</span></dt>
+<dd class="field-even"><p>long-format plottable TACs data</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_vascular_tacs">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_vascular_tacs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vascular_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'blue'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">highlight_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'red'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tall</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">large</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">draw_non_vascular</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_vascular_tacs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_vascular_tacs" title="Link to this definition"></a></dt>
+<dd><p>Plot a time activity curve (TAC), in one panel</p>
+<p>Given a long-format dataframe with TACs and their metadata,
+return a figure with their line plots.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>data</strong> (<em>DataFrame</em>) – The TACs to plot</p></li>
+<li><p><strong>vascular_color</strong> – The color of lines representing the best
+vascular TACs for each value of k</p></li>
+<li><p><strong>highlight_color</strong> – The color of highlight laid over the best of
+all vascular TACs</p></li>
+<li><p><strong>tall</strong> – Shrink the legend and move it to the bottom</p></li>
+<li><p><strong>large</strong> – Give a bit more resolution and size for 16x9 aspect</p></li>
+<li><p><strong>draw_non_vascular</strong> – Draw even TACs that aren’t considered</p></li>
+<li><p><strong>ax</strong> – Optionally draw on your own axes</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns Figure<span class="colon">:</span></dt>
+<dd class="field-even"><p></p></dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.prep_data">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">prep_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#prep_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.prep_data" title="Link to this definition"></a></dt>
+<dd><p>Attempt to turn any data into a plottable dataframe.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>data</strong> (<em>Any</em>) – The data to identify and manipulate</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A plottable dataframe</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_top_centroids_atlas">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_top_centroids_atlas</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">step_1_mask_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step_2_mask_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pet4d_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">color_map</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">figsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(8,</span> <span class="pre">4)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_top_centroids_atlas"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_top_centroids_atlas" title="Link to this definition"></a></dt>
+<dd><p>Plot the PET average background and masks over the top.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_detailed_tacs">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_detailed_tacs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">palette</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dashes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">color_filter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">figsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(11,</span> <span class="pre">8)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_detailed_tacs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_detailed_tacs" title="Link to this definition"></a></dt>
+<dd><p>Plot a time activity curve (TAC), in three panels</p>
+<p>Given a long-format dataframe with TACs and their metadata,
+return a figure with their line plots.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>data</strong> (<em>DataFrame</em>) – The TACs to plot</p></li>
+<li><p><strong>title</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The title of the figure</p></li>
+<li><p><strong>palette</strong> – The colors of lines representing the TACs</p></li>
+<li><p><strong>dashes</strong> – The style of lines representing the TACs</p></li>
+<li><p><strong>color_filter</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – if set, TACs must have that property
+set to True for color lines, otherwise
+they’ll be plotted gray</p></li>
+<li><p><strong>figsize</strong> – Override the size of the figure with a (w, h) two-tuple</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns Figure<span class="colon">:</span></dt>
+<dd class="field-even"><p></p></dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_tac_fits">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_tac_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fit_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">param_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">figsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(8,</span> <span class="pre">5)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_to</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_tac_fits"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_tac_fits" title="Link to this definition"></a></dt>
+<dd><p>Plot the fits contained in the fit_data dict.</p>
+<p>This function is only used in a debug script, not STARE.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_before_and_after_tacs">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_before_and_after_tacs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">before_tacs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">after_tacs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mid_times</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">figsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(8,</span> <span class="pre">5)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_to</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_before_and_after_tacs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_before_and_after_tacs" title="Link to this definition"></a></dt>
+<dd><p>Plot two versions of each TAC.</p>
+<p>This function has never been completed or used, but was left as a stub
+if it needs implementation in the future.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>before_tacs</strong> (<em>DataFrame</em>) – TACs before modification, plotted dotted</p></li>
+<li><p><strong>after_tacs</strong> (<em>DataFrame</em>) – TACs after modification, plotted solid</p></li>
+<li><p><strong>mid_times</strong> (<em>iterable</em>) – Time indices for rows in TACs</p></li>
+<li><p><strong>title</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The title of the figure</p></li>
+<li><p><strong>figsize</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a>) – The figure’s height and width, in inches</p></li>
+<li><p><strong>save_to</strong> (<em>Path</em>) – If provided, figure will be saved to this path</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>matplotlib figure</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.winsorize_curves">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">winsorize_curves</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">curves</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#winsorize_curves"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.winsorize_curves" title="Link to this definition"></a></dt>
+<dd><p>Remove outliers and return subset of curves.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_bootstrap_curves">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_bootstrap_curves</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">curves</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vasc_tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_outliers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_bootstrap_curves"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_bootstrap_curves" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.draw_bounds_and_peak">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">draw_bounds_and_peak</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">color</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_prefix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_bootstraps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#draw_bounds_and_peak"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.draw_bounds_and_peak" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_density">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_density</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rate_constants</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_bootstraps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hist_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'gray'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fwhm_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'black'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_prefix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_text_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_density"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_density" title="Link to this definition"></a></dt>
+<dd><p>Plot densities</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_regional_densities">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_regional_densities</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">region_names</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate_constants</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">comp_rate_constants</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hist_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'gray'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fwhm_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'black'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">comp_hist_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'gray'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">comp_fwhm_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'black'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_bootstraps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coefficient</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'K'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subject</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Unknown'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'FDG'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_regional_densities"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_regional_densities" title="Link to this definition"></a></dt>
+<dd><p>Plot all regions in a figure.</p>
+<p>Plot rate_constants with specified colors. Optionally, also plot
+comp_rate_constants if provided.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.gen_biased_color">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">gen_biased_color</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">col_name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#gen_biased_color"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.gen_biased_color" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.prep_curve_df">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">prep_curve_df</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">src_abbr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">src_name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#prep_curve_df"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.prep_curve_df" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_tac_with_sd_lines">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_tac_with_sd_lines</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'black'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sd_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'gray'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'tac'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">points</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">linestyle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'dashed'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scatter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_tac_with_sd_lines"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_tac_with_sd_lines" title="Link to this definition"></a></dt>
+<dd><p>Plot one TAC, with its SD boundaries.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_many_curves">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_many_curves</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">primary_curves</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">primary_tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">secondary_curves</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">secondary_tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subject_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_outliers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_many_curves"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_many_curves" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.melt_tac_dataframe">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">melt_tac_dataframe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#melt_tac_dataframe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.melt_tac_dataframe" title="Link to this definition"></a></dt>
+<dd><p>Format a wide regional TAC dataframe into a long plottable dataframe.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_stare_tac_fits">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_stare_tac_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tac_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mid_times</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_region</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_fits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cost</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">figsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(7.5,</span> <span class="pre">7.5)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_stare_tac_fits"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_stare_tac_fits" title="Link to this definition"></a></dt>
+<dd><p>Plot TACs from simulated annealing fitting,</p>
+<p>This function is not used anywhere.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_all_stare_tac_fits">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_all_stare_tac_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tac_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mid_times</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">optimizations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">comparisons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">figsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(10.0,</span> <span class="pre">7.5)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'TAC</span> <span class="pre">Fits'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_all_stare_tac_fits"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_all_stare_tac_fits" title="Link to this definition"></a></dt>
+<dd><p>Plot TACs from simulated annealing fitting,</p>
+<p>This plotter is called after simulated_annealing,
+and in a simulated annealing debugger script.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_ks">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_ks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">py_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ml_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Parameter</span> <span class="pre">distributions'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">figsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(16,</span> <span class="pre">8)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_ks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_ks" title="Link to this definition"></a></dt>
+<dd><p>Plot k values</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_cluster_comparisons">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_cluster_comparisons</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">probability_mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agreement_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax_hist</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax_strip</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_cluster_comparisons"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_cluster_comparisons" title="Link to this definition"></a></dt>
+<dd><p>Plot a voxel-wise histogram and a cluster-wise strip plot.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.line_props_from_tac">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">line_props_from_tac</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tac</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#line_props_from_tac"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.line_props_from_tac" title="Link to this definition"></a></dt>
+<dd><p>Provide line styles for different classes of TAC.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.tacs_from_ics">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">tacs_from_ics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mixing_matrix</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">original_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mid_times</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#tacs_from_ics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.tacs_from_ics" title="Link to this definition"></a></dt>
+<dd><p>Return positive and negative components of each col of a mixing matrix.</p>
+<p>Each component may correlate negatively or positively with the
+original image, so we need to identify which one may be of use to
+us. This function doesn’t diagnose anything, but extracts the
+positive and negative thresholds separately and returns them both.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_components">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_components</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mixing_matrix</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">original_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mid_times</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_components"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_components" title="Link to this definition"></a></dt>
+<dd><p>Plot each component in the mixing matrix.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>mixing_matrix</strong> – The mixing matrix from fitting components</p></li>
+<li><p><strong>original_data</strong> – The 2D data used to fit components</p></li>
+<li><p><strong>mid_times</strong> – TAC mid-times for proper TAC spacing</p></li>
+<li><p><strong>title</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The title of the plot</p></li>
+<li><p><strong>save_as</strong> – If plot should be saved, the name of the file</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_mixing_matrix">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_mixing_matrix</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mixing_matrix</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'A'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_mixing_matrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_mixing_matrix" title="Link to this definition"></a></dt>
+<dd><p>Plot the mixing matrix itself.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>mixing_matrix</strong> – The mixing matrix from fitting components</p></li>
+<li><p><strong>title</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The title of the plot</p></li>
+<li><p><strong>save_as</strong> – If plot should be saved, the name of the file</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_pca_variance">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_pca_variance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pca_transformer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_pca_variance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_pca_variance" title="Link to this definition"></a></dt>
+<dd><p>Plot the mixing matrix itself.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pca_transformer</strong> – The fit PCA model from scikit-learn</p></li>
+<li><p><strong>title</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The title of the plot</p></li>
+<li><p><strong>save_as</strong> – If plot should be saved, the name of the file</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.plotting.plot_confetti_score_on_mask_z">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.plotting.</span></span><span class="sig-name descname"><span class="pre">plot_confetti_score_on_mask_z</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/plotting.html#plot_confetti_score_on_mask_z"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.plotting.plot_confetti_score_on_mask_z" title="Link to this definition"></a></dt>
+<dd><p>Plot the positive and negative evidence a given mask is “just confetti”</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>data</strong> – A dataframe, generated as a centroid feature</p>
+</dd>
+<dt class="field-even">Returns figure, axes<span class="colon">:</span></dt>
+<dd class="field-even"><p>The plot figure and axes</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="stare_pet.starelib.partial_volume.html" class="btn btn-neutral float-left" title="stare_pet.starelib.partial_volume" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="stare_pet.starelib.rendering.html" class="btn btn-neutral float-right" title="stare_pet.starelib.rendering" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

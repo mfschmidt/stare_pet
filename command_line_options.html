@@ -1,0 +1,300 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Command Line Options &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=425f82fe"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Core classes" href="classes.html" />
+    <link rel="prev" title="STARE" href="index.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Command Line Options</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#stare-positional-arguments">Positional Arguments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#stare-named-arguments">Named Arguments</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Command Line Options</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/command_line_options.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="command-line-options">
+<h1>Command Line Options<a class="headerlink" href="#command-line-options" title="Link to this heading"></a></h1>
+<p>The <code class="docutils literal notranslate"><span class="pre">stare</span></code> executable is the primary interface for running the STARE pipeline.</p>
+<p><p>Execute the STARE pipeline.</p>
+</p>
+<div class="highlight-default notranslate" id="stare"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">stare</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">i</span> <span class="n">INPUT_PATH</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT_PATH</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">cache</span><span class="o">-</span><span class="n">path</span> <span class="n">CACHE_PATH</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">pet</span><span class="o">-</span><span class="n">file</span> <span class="n">PET_FILE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">tac</span><span class="o">-</span><span class="n">file</span> <span class="n">TAC_FILE</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">plasma</span><span class="o">-</span><span class="n">file</span> <span class="n">PLASMA_FILE</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">a</span> <span class="n">AXIAL_SLICES_TO_CLIP</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">-</span><span class="n">u</span> <span class="n">PET_UNITS</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">t</span> <span class="n">TIME_UNITS</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">pvc</span><span class="o">-</span><span class="n">method</span> <span class="n">PVC_METHOD</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">fwhm</span> <span class="n">FWHM</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">tracer</span> <span class="n">TRACER</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">c</span> <span class="n">VASC_CORR_PCT</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">ignore</span><span class="o">-</span><span class="n">frames</span> <span class="n">IGNORE_FRAMES</span> <span class="p">[</span><span class="n">IGNORE_FRAMES</span> <span class="o">...</span><span class="p">]]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">regions</span> <span class="n">REGIONS</span> <span class="p">[</span><span class="n">REGIONS</span> <span class="o">...</span><span class="p">]]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">bootstrap</span><span class="o">-</span><span class="n">iterations</span> <span class="n">BOOTSTRAP_ITERATIONS</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">annealer</span><span class="o">-</span><span class="n">iterations</span> <span class="n">ANNEALER_ITERATIONS</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">override</span><span class="o">-</span><span class="n">step</span><span class="o">-</span><span class="mi">1</span><span class="o">-</span><span class="n">cluster</span> <span class="n">OVERRIDE_STEP_1_CLUSTER</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">override</span><span class="o">-</span><span class="n">step</span><span class="o">-</span><span class="mi">2</span><span class="o">-</span><span class="n">cluster</span> <span class="n">OVERRIDE_STEP_2_CLUSTER</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">resample</span><span class="o">-</span><span class="k">for</span><span class="o">-</span><span class="n">clustering</span> <span class="n">RESAMPLE_FOR_CLUSTERING</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">reduce</span><span class="o">-</span><span class="n">step</span><span class="o">-</span><span class="n">one</span><span class="o">-</span><span class="n">sparsity</span> <span class="n">REDUCE_STEP_ONE_SPARSITY</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">consider</span><span class="o">-</span><span class="n">alternate</span><span class="o">-</span><span class="n">step</span><span class="o">-</span><span class="n">one</span><span class="o">-</span><span class="n">cluster</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">keep</span><span class="o">-</span><span class="n">confetti</span><span class="o">-</span><span class="n">patterns</span><span class="o">-</span><span class="n">step</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">drop</span><span class="o">-</span><span class="n">confetti</span><span class="o">-</span><span class="n">patterns</span><span class="o">-</span><span class="n">step</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">latest</span><span class="o">-</span><span class="n">usable</span><span class="o">-</span><span class="n">volume</span> <span class="n">LATEST_USABLE_VOLUME</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">decompose</span><span class="o">-</span><span class="n">components</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">save</span><span class="o">-</span><span class="nb">all</span><span class="o">-</span><span class="n">cluster</span><span class="o">-</span><span class="n">masks</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">save</span><span class="o">-</span><span class="nb">all</span><span class="o">-</span><span class="n">failures</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">ignore</span><span class="o">-</span><span class="n">spatial</span><span class="o">-</span><span class="n">info</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">stop</span><span class="o">-</span><span class="n">after</span><span class="o">-</span><span class="n">clustering</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">stop</span><span class="o">-</span><span class="n">after</span><span class="o">-</span><span class="n">pvc</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">output</span><span class="o">-</span><span class="nb">all</span><span class="o">-</span><span class="n">fit</span><span class="o">-</span><span class="n">failures</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">f</span> <span class="n">OPTIONS_FILE</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">debug</span><span class="p">]</span>
+             <span class="p">[</span><span class="o">--</span><span class="n">force</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">num</span><span class="o">-</span><span class="n">cpus</span> <span class="n">NUM_CPUS</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">version</span><span class="p">]</span>
+             <span class="n">subject</span>
+</pre></div>
+</div>
+<section id="stare-positional-arguments">
+<span id="stare_pet.stare_app-build_argument_parser-positional-arguments"></span><h2>Positional Arguments<a class="headerlink" href="#stare-positional-arguments" title="Link to this heading"></a></h2>
+<dl class="option-list">
+<dt><kbd>subject</kbd></dt>
+<dd><p>The subject id. Arguments ‘ID’ or ‘sub-ID’ are equivalent.</p>
+</dd>
+</dl>
+</section>
+<section id="stare-named-arguments">
+<span id="stare_pet.stare_app-build_argument_parser-named-arguments"></span><h2>Named Arguments<a class="headerlink" href="#stare-named-arguments" title="Link to this heading"></a></h2>
+<dl class="option-list">
+<dt><kbd>-i, --input-path</kbd></dt>
+<dd><p>The path for input files</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">.</span></code></p>
+</dd>
+<dt><kbd>-o, --output-path</kbd></dt>
+<dd><p>The path for output files</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">.</span></code></p>
+</dd>
+<dt><kbd>--cache-path</kbd></dt>
+<dd><p>Fast local storage for caching interim data</p>
+</dd>
+<dt><kbd>--pet-file</kbd></dt>
+<dd><p>Override searching through input-path with a specific file</p>
+</dd>
+<dt><kbd>--tac-file</kbd></dt>
+<dd><p>Override searching through input-path with a specific file</p>
+</dd>
+<dt><kbd>--plasma-file</kbd></dt>
+<dd><p>Override searching through input-path with a specific file</p>
+</dd>
+<dt><kbd>-a, --axial-slices-to-clip</kbd></dt>
+<dd><p>Axial slices to clip.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">0</span></code></p>
+</dd>
+<dt><kbd>-u, --pet-units</kbd></dt>
+<dd><p>PET Units, defaults to ‘kBq’.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">''</span></code></p>
+</dd>
+<dt><kbd>-t, --time-units</kbd></dt>
+<dd><p>Time Units, from TACS and/or midtimes files, default to ‘min’.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">'min'</span></code></p>
+</dd>
+<dt><kbd>--pvc-method</kbd></dt>
+<dd><p>PVC method, only ‘single target correction’ (‘STC’) is supported</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">'STC'</span></code></p>
+</dd>
+<dt><kbd>--fwhm</kbd></dt>
+<dd><p>Full width half maximum for partial volume correction</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">5.9</span></code></p>
+</dd>
+<dt><kbd>--tracer</kbd></dt>
+<dd><p>The irreversible PET tracer used, only ‘FDG’ is supported</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">'FDG'</span></code></p>
+</dd>
+<dt><kbd>-c, --vasc-corr-pct</kbd></dt>
+<dd><p>The vascular correction percentage, as an integer from 0 to 100</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">0</span></code></p>
+</dd>
+<dt><kbd>--ignore-frames</kbd></dt>
+<dd><p>Any frames listed with this argument will be ignored</p>
+</dd>
+<dt><kbd>--regions</kbd></dt>
+<dd><p>Brain region names to be quantified in STARE.</p>
+</dd>
+<dt><kbd>--bootstrap-iterations</kbd></dt>
+<dd><p>How many bootstrapped curves shall be fit to feed the annealer?</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">500</span></code></p>
+</dd>
+<dt><kbd>--annealer-iterations</kbd></dt>
+<dd><p>How many iterations should the annealer be capped at?</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">5000</span></code></p>
+</dd>
+<dt><kbd>--override-step-1-cluster</kbd></dt>
+<dd><p>A binary mask may be used in place of k-means clustering.</p>
+</dd>
+<dt><kbd>--override-step-2-cluster</kbd></dt>
+<dd><p>A binary mask may be used in place of k-means clustering.</p>
+</dd>
+<dt><kbd>--resample-for-clustering</kbd></dt>
+<dd><p>Down-sample the PET images for k-means clustering. ‘x2’ down-samples by halving in each dimension. ‘2mm’ resamples to a resolution of 2mm isotropic. ‘3mm’ resamples to a resolution of 3mm isotropic. ‘4mm’ resamples to a resolution of 4mm isotropic.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">''</span></code></p>
+</dd>
+<dt><kbd>--reduce-step-one-sparsity</kbd></dt>
+<dd><p>The threshold for removing small blobs within the best cluster. A threshold of 10 will remove up to 10% of the voxels, from the smallest blobs, leaving the largest, most contiguous blobs, constituting at least 90% of the voxels.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">0</span></code></p>
+</dd>
+<dt><kbd>--consider-alternate-step-one-cluster</kbd></dt>
+<dd><p>Set this to True to cause STARE to assess the step one k-means cluster, compare it to alternative clusters, and recommend an alternate selection if it finds a better option. Note that ‘better’ is subject to many factors and may change version-to-version. And this doesn’t actually select the new cluster, but only recommends it. To implement the new cluster, use the <cite>–override-step-one-cluster</cite> option with the suggested cluster from this run.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--keep-confetti-patterns-step-1</kbd></dt>
+<dd><p>By default, STARE will not consider k-means clusters that look like ‘confetti on the floor’. Noisy scans may produce these and they can have high early peaks that prevent selection of good vascular clusters. This option causes STARE to include these clusters as ‘likely_vascular’ while scoring them.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--drop-confetti-patterns-step-2</kbd></dt>
+<dd><p>By default, STARE will assume the step 1 filter excluded problematic clusters, so this is no longer needed at step 2. This option causes STARE to apply the filter again, excluding any of the four sub-clusters marked as noise.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--latest-usable-volume</kbd></dt>
+<dd><p>Run STARE only on the earliest N volumes specified. This can be useful for time stability analyses.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">-1</span></code></p>
+</dd>
+<dt><kbd>--decompose-components</kbd></dt>
+<dd><p>Turn on to generate PCA and ICA component maps. Stare_pet doesn’t use these yet, but they can be compared with k-means clusters.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--save-all-cluster-masks</kbd></dt>
+<dd><p>Turn on to save nifti masks of all clusters, not just best. These masks will be saved in the ‘debug/masks/’ directory.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--save-all-failures</kbd></dt>
+<dd><p>This feature is not yet available. In a future version, Turn on to save parameters of failed curve fits. This can be useful for debugging or investigating the range of parameters useful for fitting curves, but can consume tens of gigabytes of memory for hard-to-fit TACs. These failures will be written to a csv file in the ‘debug/’ directory.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--ignore-spatial-info</kbd></dt>
+<dd><p>By default, spatial info is used to classify and remove step-one k-means clusters made up of only noise in inferior slices. Optionally, it can also be used for sparsity reduction or to consider alternate clusters. This flag can be used to turn off the calculation of spatial information and speed up processing slightly. This will prevent exclusion of vascular clusters with all noise in inferior slices. This flag will be overridden by –reduce-step-one-sparsity &gt; 0, –consider-alternate-step-one-cluster, or –drop-confetti-patterns-step-2, because they all require spatial information.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--stop-after-clustering</kbd></dt>
+<dd><p>Exit after clustering is complete</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--stop-after-pvc</kbd></dt>
+<dd><p>Exit after partial volume correction is complete</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--output-all-fit-failures</kbd></dt>
+<dd><p>Turn on to emit a note on each curve fit failure to the log</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>-f, --options-file</kbd></dt>
+<dd><p>A file containing command-line arguments.The arguments in the file will override defaults,but be overridden by explicit command-line arguments.</p>
+</dd>
+<dt><kbd>-v, --verbose</kbd></dt>
+<dd><p>set from 0 to 2 times to trigger more verbose output</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">0</span></code></p>
+</dd>
+<dt><kbd>--debug</kbd></dt>
+<dd><p>Log extra data and pickle extra data to the debug directory.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--force</kbd></dt>
+<dd><p>even if data are cached, recalculate and overwrite all output</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--num-cpus</kbd></dt>
+<dd><p>where parallel processing is supported, use this many processes</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">''</span></code></p>
+</dd>
+<dt><kbd>--version</kbd></dt>
+<dd><p>If specified, print the version and exit.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+</dl>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="STARE" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="classes.html" class="btn btn-neutral float-right" title="Core classes" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,18 @@
+stare\_pet.starelib.rendering
+=============================
+
+.. automodule:: stare_pet.starelib.rendering
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      clip_box_mesh
+      find_clipping_threshold
+      get_nifti_world_corners
+      nifti_img_to_stage
+      nifti_mask_to_mesh
+      pc_brain_likelihood
+      render_masks
+   

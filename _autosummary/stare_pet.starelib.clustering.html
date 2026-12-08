@@ -1,0 +1,407 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.clustering &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="stare_pet.starelib.colors" href="stare_pet.starelib.colors.html" />
+    <link rel="prev" title="stare_pet.starelib.centroid_heuristics" href="stare_pet.starelib.centroid_heuristics.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../classes.html">Core classes</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="stare_pet.stare_app.html">stare_pet.stare_app</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="stare_pet.starelib.html">stare_pet.starelib</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.boot_anchor.html">stare_pet.starelib.boot_anchor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid.html">stare_pet.starelib.centroid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid_heuristics.html">stare_pet.starelib.centroid_heuristics</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">stare_pet.starelib.clustering</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.clustering.make_atlas_and_mask"><code class="docutils literal notranslate"><span class="pre">make_atlas_and_mask()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.clustering.best_of"><code class="docutils literal notranslate"><span class="pre">best_of()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.clustering.save_centroid_masks"><code class="docutils literal notranslate"><span class="pre">save_centroid_masks()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.clustering.tabulate_centroids"><code class="docutils literal notranslate"><span class="pre">tabulate_centroids()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.clustering.override_cluster"><code class="docutils literal notranslate"><span class="pre">override_cluster()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.clustering.post_process_clusters"><code class="docutils literal notranslate"><span class="pre">post_process_clusters()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.clustering.load_or_calculate_clusters"><code class="docutils literal notranslate"><span class="pre">load_or_calculate_clusters()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.clustering.save_table_of_centroid_stats"><code class="docutils literal notranslate"><span class="pre">save_table_of_centroid_stats()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.clustering.fake_centroid_from_mask"><code class="docutils literal notranslate"><span class="pre">fake_centroid_from_mask()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.clustering.resample_for_clustering"><code class="docutils literal notranslate"><span class="pre">resample_for_clustering()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.clustering.two_step_cluster"><code class="docutils literal notranslate"><span class="pre">two_step_cluster()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.colors.html">stare_pet.starelib.colors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.components.html">stare_pet.starelib.components</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.error.html">stare_pet.starelib.error</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fit_mean_tac.html">stare_pet.starelib.fit_mean_tac</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fitting_models.html">stare_pet.starelib.fitting_models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.loader.html">stare_pet.starelib.loader</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.minimize_cost.html">stare_pet.starelib.minimize_cost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.mp_queues.html">stare_pet.starelib.mp_queues</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.partial_volume.html">stare_pet.starelib.partial_volume</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.plotting.html">stare_pet.starelib.plotting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.rendering.html">stare_pet.starelib.rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.report.html">stare_pet.starelib.report</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.results.html">stare_pet.starelib.results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.stare_results.html">stare_pet.starelib.stare_results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.timeactivitycurve.html">stare_pet.starelib.timeactivitycurve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.util.html">stare_pet.starelib.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.vascular_correction.html">stare_pet.starelib.vascular_correction</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../api.html">API reference</a></li>
+          <li class="breadcrumb-item"><a href="stare_pet.starelib.html">stare_pet.starelib</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.clustering</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/_autosummary/stare_pet.starelib.clustering.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-stare_pet.starelib.clustering">
+<span id="stare-pet-starelib-clustering"></span><h1>stare_pet.starelib.clustering<a class="headerlink" href="#module-stare_pet.starelib.clustering" title="Link to this heading"></a></h1>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.clustering.best_of" title="stare_pet.starelib.clustering.best_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">best_of</span></code></a>(centroids)</p></td>
+<td><p>Return the centroid labeled best_overall from centroids.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.clustering.fake_centroid_from_mask" title="stare_pet.starelib.clustering.fake_centroid_from_mask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fake_centroid_from_mask</span></code></a>(new_mask, ...)</p></td>
+<td><p>Prepare a centroid with fake clustering data from a provided mask</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.clustering.load_or_calculate_clusters" title="stare_pet.starelib.clustering.load_or_calculate_clusters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_or_calculate_clusters</span></code></a>(results, ...[, ...])</p></td>
+<td><p>Treat data as either 4D Nifti1Image or 2D array</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.clustering.make_atlas_and_mask" title="stare_pet.starelib.clustering.make_atlas_and_mask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_atlas_and_mask</span></code></a>(centroid, template_img)</p></td>
+<td><p>Save a centroid's cluster as a mask.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.clustering.override_cluster" title="stare_pet.starelib.clustering.override_cluster"><code class="xref py py-obj docutils literal notranslate"><span class="pre">override_cluster</span></code></a>(results, step, centroids, ...)</p></td>
+<td><p>Override the k-means auto-selection with a new cluster.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.clustering.post_process_clusters" title="stare_pet.starelib.clustering.post_process_clusters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">post_process_clusters</span></code></a>(centroids, ...[, logger])</p></td>
+<td><p>After k-means, handle any additional processing before use.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.clustering.resample_for_clustering" title="stare_pet.starelib.clustering.resample_for_clustering"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resample_for_clustering</span></code></a>(original_image, ...)</p></td>
+<td><p>Resample original data into new resolution specified by resample_string</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.clustering.save_centroid_masks" title="stare_pet.starelib.clustering.save_centroid_masks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">save_centroid_masks</span></code></a>(centroids, fits, ...[, ...])</p></td>
+<td><p>Save centroid masks to disk, return the best one</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.clustering.save_table_of_centroid_stats" title="stare_pet.starelib.clustering.save_table_of_centroid_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">save_table_of_centroid_stats</span></code></a>(results, step)</p></td>
+<td><p>Tabulate centroid stats and save them to a csv file.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.clustering.tabulate_centroids" title="stare_pet.starelib.clustering.tabulate_centroids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tabulate_centroids</span></code></a>(centroids[, added_columns])</p></td>
+<td><p>Make a table of all centroid information as a dataframe.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.clustering.two_step_cluster" title="stare_pet.starelib.clustering.two_step_cluster"><code class="xref py py-obj docutils literal notranslate"><span class="pre">two_step_cluster</span></code></a>(results)</p></td>
+<td><p>Perform two-step clustering of PET data</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.clustering.make_atlas_and_mask">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.clustering.</span></span><span class="sig-name descname"><span class="pre">make_atlas_and_mask</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centroid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">template_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_desc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resample_to</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad_to</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/clustering.html#make_atlas_and_mask"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.clustering.make_atlas_and_mask" title="Link to this definition"></a></dt>
+<dd><p>Save a centroid’s cluster as a mask.</p>
+<blockquote>
+<div><p>This function intentionally saves the mask as-is, meaning if
+axial slices were cropped, they are still cropped here. In
+this version of stare_pet, each mask may or may not overlay
+the original PET image correctly.</p>
+</div></blockquote>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>centroid</strong> (<a class="reference internal" href="stare_pet.starelib.centroid.html#stare_pet.starelib.centroid.Centroid" title="stare_pet.starelib.centroid.Centroid"><em>Centroid</em></a>) – A Centroid object</p></li>
+<li><p><strong>labels</strong> (<em>array</em>) – Array of labels, some matching the centroid label</p></li>
+<li><p><strong>template_img</strong> (<em>Nifti1Image</em>) – Image to use as a template for mask data</p></li>
+<li><p><strong>out_path</strong> (<em>Path</em>) – If provided, directory for writing out atlas and mask
+Without it, these are not written to disk</p></li>
+<li><p><strong>file_desc</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – If provided, filename is overridden</p></li>
+<li><p><strong>logger</strong> (<em>logging.logger</em>) – If provided, write info to this logger</p></li>
+<li><p><strong>resample_to</strong> – If provided, resample 3D matrix to this image’s space</p></li>
+<li><p><strong>pad_to</strong> – If provided, pad 3D matrix to this image’s space</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>paths to atlas image and mask image</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.clustering.best_of">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.clustering.</span></span><span class="sig-name descname"><span class="pre">best_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centroids</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/clustering.html#best_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.clustering.best_of" title="Link to this definition"></a></dt>
+<dd><p>Return the centroid labeled best_overall from centroids.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>centroids</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – A list of Centroid objects</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Centroid object labeled “best_overall”</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.clustering.save_centroid_masks">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.clustering.</span></span><span class="sig-name descname"><span class="pre">save_centroid_masks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centroids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">current_template</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resample_to_template</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/clustering.html#save_centroid_masks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.clustering.save_centroid_masks" title="Link to this definition"></a></dt>
+<dd><p>Save centroid masks to disk, return the best one</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>centroids</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – dict of Centroid objects to write to disk</p></li>
+<li><p><strong>fits</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – k-means fit results for extracting labels</p></li>
+<li><p><strong>output_path</strong> (<em>Path</em>) – The path for writing out masks</p></li>
+<li><p><strong>current_template</strong> (<em>Nifti1Image</em>) – An image in cropped cluster space</p></li>
+<li><p><strong>step</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Step 1 or 2 clustering</p></li>
+<li><p><strong>resample_to_template</strong> (<em>Nifti1Image</em>) – Resample clusters to this space</p></li>
+<li><p><strong>logger</strong> (<em>logging.logger</em>) – write output to logger if available</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.clustering.tabulate_centroids">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.clustering.</span></span><span class="sig-name descname"><span class="pre">tabulate_centroids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centroids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">added_columns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/clustering.html#tabulate_centroids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.clustering.tabulate_centroids" title="Link to this definition"></a></dt>
+<dd><p>Make a table of all centroid information as a dataframe.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>centroids</strong> – an iterable of Centroid objects to describe</p></li>
+<li><p><strong>added_columns</strong> – a dict of name: value pairs to add to the table</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>a dataframe with each centroid described in each row</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.clustering.override_cluster">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.clustering.</span></span><span class="sig-name descname"><span class="pre">override_cluster</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">results</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">centroids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rpt_sect</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pet_4d_img</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/clustering.html#override_cluster"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.clustering.override_cluster" title="Link to this definition"></a></dt>
+<dd><p>Override the k-means auto-selection with a new cluster.</p>
+<p>It’s debatable whether this should prevent clustering from running.
+It currently depends on copying things from the calculated centroid
+so it must run after k-means.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>results</strong> – Results object containing all STARE data</p></li>
+<li><p><strong>step</strong> – step number to use</p></li>
+<li><p><strong>centroids</strong> – dict of centroids</p></li>
+<li><p><strong>rpt_sect</strong> – Report section to add log messages to</p></li>
+<li><p><strong>pet_4d_img</strong> – PET 4D image to use for clustering</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>centroid, data, path to a Nifti image of the mask</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.clustering.post_process_clusters">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.clustering.</span></span><span class="sig-name descname"><span class="pre">post_process_clusters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centroids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_means_model_fits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pet_4d_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">results</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rpt_sect</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/clustering.html#post_process_clusters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.clustering.post_process_clusters" title="Link to this definition"></a></dt>
+<dd><p>After k-means, handle any additional processing before use.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>centroids</strong> – A dict of all centroid objects, vascular centroids
+will be separated from the rest before expensive computations.</p></li>
+<li><p><strong>k_means_model_fits</strong> – results from the k-means processing</p></li>
+<li><p><strong>pet_4d_img</strong> – The 4D PET image,
+may differ from the image in results due to cropping and resampling</p></li>
+<li><p><strong>results</strong> – The giant omni-object with project global data</p></li>
+<li><p><strong>step</strong> – Is this step 1 or step 2 clustering?</p></li>
+<li><p><strong>rpt_sect</strong> – The report section for writing lines</p></li>
+<li><p><strong>logger</strong> – A logging object for console and log output</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A dict of centroids, may point to different centroids than inputs</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.clustering.load_or_calculate_clusters">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.clustering.</span></span><span class="sig-name descname"><span class="pre">load_or_calculate_clusters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">results</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cluster_function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_4d_image</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask_image</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ks</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">report_section</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/clustering.html#load_or_calculate_clusters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.clustering.load_or_calculate_clusters" title="Link to this definition"></a></dt>
+<dd><p>Treat data as either 4D Nifti1Image or 2D array</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>results</strong> – Results object</p></li>
+<li><p><strong>cluster_function</strong> – function that takes k and label as input and</p></li>
+<li><p><strong>source_4d_image</strong> – 4D PET activity image,
+may differ from the image in results due to cropping and resampling</p></li>
+<li><p><strong>mask_image</strong> – 3D binary mask image,
+for step 2 clustering, only values within the mask should be used</p></li>
+<li><p><strong>ks</strong> – list of k values for running repeated k-means</p></li>
+<li><p><strong>step</strong> – Which step in two-step k-means, 1 or 2</p></li>
+<li><p><strong>report_section</strong> – Part of the report we can write to</p></li>
+<li><p><strong>logger</strong> – where to stream info/debug/warnings</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>dict containing several results</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.clustering.save_table_of_centroid_stats">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.clustering.</span></span><span class="sig-name descname"><span class="pre">save_table_of_centroid_stats</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">results</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/clustering.html#save_table_of_centroid_stats"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.clustering.save_table_of_centroid_stats" title="Link to this definition"></a></dt>
+<dd><p>Tabulate centroid stats and save them to a csv file.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.clustering.fake_centroid_from_mask">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.clustering.</span></span><span class="sig-name descname"><span class="pre">fake_centroid_from_mask</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">new_mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">basis_centroid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pet_4d_img</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/clustering.html#fake_centroid_from_mask"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.clustering.fake_centroid_from_mask" title="Link to this definition"></a></dt>
+<dd><p>Prepare a centroid with fake clustering data from a provided mask</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>new_mask</strong> – Path to the mask or an ndarray containing a mask</p></li>
+<li><p><strong>basis_centroid</strong> – Current centroid, calculated by k-means</p></li>
+<li><p><strong>pet_4d_img</strong> – The data used to calculate basis_centroid</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>centroid</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.clustering.resample_for_clustering">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.clustering.</span></span><span class="sig-name descname"><span class="pre">resample_for_clustering</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">original_image</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resample_string</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/clustering.html#resample_for_clustering"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.clustering.resample_for_clustering" title="Link to this definition"></a></dt>
+<dd><p>Resample original data into new resolution specified by resample_string</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>original_image</strong> (<em>Nifti1Image</em>) – Input image needing resampling</p></li>
+<li><p><strong>resample_string</strong> – command line argument specifying resampling</p></li>
+<li><p><strong>logger</strong> – logger object</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>resampled image</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.clustering.two_step_cluster">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.clustering.</span></span><span class="sig-name descname"><span class="pre">two_step_cluster</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">results</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/clustering.html#two_step_cluster"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.clustering.two_step_cluster" title="Link to this definition"></a></dt>
+<dd><p>Perform two-step clustering of PET data</p>
+<p>This step is the first of six in the STARE process.
+It flattens the four dimensions of a series of volumes
+into a 2D matrix with a timeseries vector for each voxel represented
+in each 3D volume. Those vectors are clustered in two steps to find
+likely the “best” regions, as decided by cluster_function.
+Centroids from each cluster are then plotted
+before and after “best” centroids are recognized.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>results</strong> (<a class="reference internal" href="stare_pet.starelib.results.html#stare_pet.starelib.results.Results" title="stare_pet.starelib.results.Results"><em>Results</em></a>) – An object containing pipeline data</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="stare_pet.starelib.centroid_heuristics.html" class="btn btn-neutral float-left" title="stare_pet.starelib.centroid_heuristics" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="stare_pet.starelib.colors.html" class="btn btn-neutral float-right" title="stare_pet.starelib.colors" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

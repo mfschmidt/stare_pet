@@ -1,0 +1,519 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.util &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="stare_pet.starelib.vascular_correction" href="stare_pet.starelib.vascular_correction.html" />
+    <link rel="prev" title="stare_pet.starelib.timeactivitycurve" href="stare_pet.starelib.timeactivitycurve.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../classes.html">Core classes</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="stare_pet.stare_app.html">stare_pet.stare_app</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="stare_pet.starelib.html">stare_pet.starelib</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.boot_anchor.html">stare_pet.starelib.boot_anchor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid.html">stare_pet.starelib.centroid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid_heuristics.html">stare_pet.starelib.centroid_heuristics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.clustering.html">stare_pet.starelib.clustering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.colors.html">stare_pet.starelib.colors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.components.html">stare_pet.starelib.components</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.error.html">stare_pet.starelib.error</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fit_mean_tac.html">stare_pet.starelib.fit_mean_tac</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fitting_models.html">stare_pet.starelib.fitting_models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.loader.html">stare_pet.starelib.loader</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.minimize_cost.html">stare_pet.starelib.minimize_cost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.mp_queues.html">stare_pet.starelib.mp_queues</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.partial_volume.html">stare_pet.starelib.partial_volume</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.plotting.html">stare_pet.starelib.plotting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.rendering.html">stare_pet.starelib.rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.report.html">stare_pet.starelib.report</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.results.html">stare_pet.starelib.results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.stare_results.html">stare_pet.starelib.stare_results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.timeactivitycurve.html">stare_pet.starelib.timeactivitycurve</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">stare_pet.starelib.util</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.StareVolume"><code class="docutils literal notranslate"><span class="pre">StareVolume</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.flatten_4d_to_2d"><code class="docutils literal notranslate"><span class="pre">flatten_4d_to_2d()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.unflatten_2d_to_4d"><code class="docutils literal notranslate"><span class="pre">unflatten_2d_to_4d()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.reshape_labels_to_3d"><code class="docutils literal notranslate"><span class="pre">reshape_labels_to_3d()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.combine_volumes_into_4d"><code class="docutils literal notranslate"><span class="pre">combine_volumes_into_4d()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.explode_4d_into_volumes"><code class="docutils literal notranslate"><span class="pre">explode_4d_into_volumes()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.characterize_mid_times"><code class="docutils literal notranslate"><span class="pre">characterize_mid_times()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.image_in_millicuries"><code class="docutils literal notranslate"><span class="pre">image_in_millicuries()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.get_kde_fwhm_points"><code class="docutils literal notranslate"><span class="pre">get_kde_fwhm_points()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.from_cache"><code class="docutils literal notranslate"><span class="pre">from_cache()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.to_cache"><code class="docutils literal notranslate"><span class="pre">to_cache()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.get_cluster_blobs"><code class="docutils literal notranslate"><span class="pre">get_cluster_blobs()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.dice_coef"><code class="docutils literal notranslate"><span class="pre">dice_coef()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.dice_similarity"><code class="docutils literal notranslate"><span class="pre">dice_similarity()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.cos_sim_coef"><code class="docutils literal notranslate"><span class="pre">cos_sim_coef()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.mask_matrix"><code class="docutils literal notranslate"><span class="pre">mask_matrix()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.get_mask_file"><code class="docutils literal notranslate"><span class="pre">get_mask_file()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.get_mask"><code class="docutils literal notranslate"><span class="pre">get_mask()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.alternate_selected"><code class="docutils literal notranslate"><span class="pre">alternate_selected()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.collapse_slices_3d"><code class="docutils literal notranslate"><span class="pre">collapse_slices_3d()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.collapse_array_3d"><code class="docutils literal notranslate"><span class="pre">collapse_array_3d()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.stat_str"><code class="docutils literal notranslate"><span class="pre">stat_str()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.get_s_i_axis"><code class="docutils literal notranslate"><span class="pre">get_s_i_axis()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.get_s_i_density"><code class="docutils literal notranslate"><span class="pre">get_s_i_density()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.util.write_fsl_script"><code class="docutils literal notranslate"><span class="pre">write_fsl_script()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.vascular_correction.html">stare_pet.starelib.vascular_correction</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../api.html">API reference</a></li>
+          <li class="breadcrumb-item"><a href="stare_pet.starelib.html">stare_pet.starelib</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.util</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/_autosummary/stare_pet.starelib.util.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-stare_pet.starelib.util">
+<span id="stare-pet-starelib-util"></span><h1>stare_pet.starelib.util<a class="headerlink" href="#module-stare_pet.starelib.util" title="Link to this heading"></a></h1>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.alternate_selected" title="stare_pet.starelib.util.alternate_selected"><code class="xref py py-obj docutils literal notranslate"><span class="pre">alternate_selected</span></code></a>(stare_output_path)</p></td>
+<td><p>Find the log file, extract override lines, return override info.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.characterize_mid_times" title="stare_pet.starelib.util.characterize_mid_times"><code class="xref py py-obj docutils literal notranslate"><span class="pre">characterize_mid_times</span></code></a>(mid_times[, ...])</p></td>
+<td><p>From an array of timing mid-points, return durations and end points.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.collapse_array_3d" title="stare_pet.starelib.util.collapse_array_3d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">collapse_array_3d</span></code></a>(data[, by])</p></td>
+<td><p>With array data, average 'by' slices at a time over all dimensions.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.collapse_slices_3d" title="stare_pet.starelib.util.collapse_slices_3d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">collapse_slices_3d</span></code></a>(data[, by, along])</p></td>
+<td><p>With array data, average 'by' slices at a time over the 'along' axis.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.combine_volumes_into_4d" title="stare_pet.starelib.util.combine_volumes_into_4d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combine_volumes_into_4d</span></code></a>(volumes, output_file)</p></td>
+<td><p>From a list of 3D volumes, build a 4D image.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.cos_sim_coef" title="stare_pet.starelib.util.cos_sim_coef"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cos_sim_coef</span></code></a>(y_true, y_pred)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.dice_coef" title="stare_pet.starelib.util.dice_coef"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dice_coef</span></code></a>(y_true, y_pred)</p></td>
+<td><p>Calculate one scalar Dice's coefficient for two binary vectors.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.dice_similarity" title="stare_pet.starelib.util.dice_similarity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dice_similarity</span></code></a>(mat_a, mat_b)</p></td>
+<td><p>Calculate Dice's coefficients across each row of each matrix.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.explode_4d_into_volumes" title="stare_pet.starelib.util.explode_4d_into_volumes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">explode_4d_into_volumes</span></code></a>(image, out_path, ...)</p></td>
+<td><p>Save individual 3d volumes from 4d image.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.flatten_4d_to_2d" title="stare_pet.starelib.util.flatten_4d_to_2d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">flatten_4d_to_2d</span></code></a>(a4d[, zxy])</p></td>
+<td><p>Flatten the first 3 dimensions of a 4d image into a 2D matrix</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.from_cache" title="stare_pet.starelib.util.from_cache"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_cache</span></code></a>(cache_path, filename[, force])</p></td>
+<td><p>Look for cached data, return it if available.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.get_cluster_blobs" title="stare_pet.starelib.util.get_cluster_blobs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_cluster_blobs</span></code></a>(array_3d[, label, ...])</p></td>
+<td><p>Find connected blobs in array_3d</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.get_kde_fwhm_points" title="stare_pet.starelib.util.get_kde_fwhm_points"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_kde_fwhm_points</span></code></a>(values[, stat, ...])</p></td>
+<td><p>From a collection of values, return fwhm and peak x,y</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.get_mask" title="stare_pet.starelib.util.get_mask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_mask</span></code></a>(mask_path[, verbose])</p></td>
+<td><p>Read the 'mask_path' file and return its contents</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.get_mask_file" title="stare_pet.starelib.util.get_mask_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_mask_file</span></code></a>(result_path[, step, platform, ...])</p></td>
+<td><p>From a STARE run path, find the best vascular cluster.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.get_s_i_axis" title="stare_pet.starelib.util.get_s_i_axis"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_s_i_axis</span></code></a>(img_shape, img_affine)</p></td>
+<td><p>For an image with the given shape and affine, which axis is inf-sup?</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.get_s_i_density" title="stare_pet.starelib.util.get_s_i_density"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_s_i_density</span></code></a>(image[, mask])</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.image_in_millicuries" title="stare_pet.starelib.util.image_in_millicuries"><code class="xref py py-obj docutils literal notranslate"><span class="pre">image_in_millicuries</span></code></a>(image, units[, logger])</p></td>
+<td><p>Return an image in millicuries from existing units.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.mask_matrix" title="stare_pet.starelib.util.mask_matrix"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mask_matrix</span></code></a>(labels)</p></td>
+<td><p>Build a binary vector mask for each label in labels, then stack them into a matrix.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.reshape_labels_to_3d" title="stare_pet.starelib.util.reshape_labels_to_3d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reshape_labels_to_3d</span></code></a>(labels, new_shape[, zxy])</p></td>
+<td><p>Unflatten an array of labels to 3d image</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.stat_str" title="stare_pet.starelib.util.stat_str"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stat_str</span></code></a>(a)</p></td>
+<td><p>Build a descriptive string about the values in the array provided.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.to_cache" title="stare_pet.starelib.util.to_cache"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_cache</span></code></a>(thing, cache_path, filename)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.unflatten_2d_to_4d" title="stare_pet.starelib.util.unflatten_2d_to_4d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unflatten_2d_to_4d</span></code></a>(a2d, new_shape[, zxy])</p></td>
+<td><p>Unflatten a 2d array of voxel-based timeseries to 4d image</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.util.write_fsl_script" title="stare_pet.starelib.util.write_fsl_script"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_fsl_script</span></code></a>(stare_output_path, ...)</p></td>
+<td><p>Write a fsleyes script to view a background and provided image.</p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Classes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.util.StareVolume" title="stare_pet.starelib.util.StareVolume"><code class="xref py py-obj docutils literal notranslate"><span class="pre">StareVolume</span></code></a>(nifti, path, filename, prefix, ...)</p></td>
+<td><p>Wrap a Nifti1Image with additional metadata needed for STARE</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py class">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.StareVolume">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">StareVolume</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nifti</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filename</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prefix</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">usable</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#StareVolume"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.StareVolume" title="Link to this definition"></a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Wrap a Nifti1Image with additional metadata needed for STARE</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.StareVolume.save_nifti">
+<span class="sig-name descname"><span class="pre">save_nifti</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#StareVolume.save_nifti"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.StareVolume.save_nifti" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.StareVolume.set_affine">
+<span class="sig-name descname"><span class="pre">set_affine</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">new_affine</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#StareVolume.set_affine"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.StareVolume.set_affine" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.flatten_4d_to_2d">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">flatten_4d_to_2d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a4d</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">zxy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#flatten_4d_to_2d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.flatten_4d_to_2d" title="Link to this definition"></a></dt>
+<dd><p>Flatten the first 3 dimensions of a 4d image into a 2D matrix</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>a4d</strong> (<em>ndarray</em>) – The 4d ndarray to flatten</p></li>
+<li><p><strong>zxy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – Flatten in z, x, y order</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns ndarray<span class="colon">:</span></dt>
+<dd class="field-even"><p>The 2d flattened ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.unflatten_2d_to_4d">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">unflatten_2d_to_4d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a2d</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new_shape</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">zxy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#unflatten_2d_to_4d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.unflatten_2d_to_4d" title="Link to this definition"></a></dt>
+<dd><p>Unflatten a 2d array of voxel-based timeseries to 4d image</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>a2d</strong> (<em>ndarray</em>) – The 2d ndarray of timeseries</p></li>
+<li><p><strong>new_shape</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a>) – The new shape for the timeseries</p></li>
+<li><p><strong>zxy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – Unflatten in z, x, y order</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns ndarray<span class="colon">:</span></dt>
+<dd class="field-even"><p>The 4d image</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.reshape_labels_to_3d">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">reshape_labels_to_3d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new_shape</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">zxy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#reshape_labels_to_3d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.reshape_labels_to_3d" title="Link to this definition"></a></dt>
+<dd><p>Unflatten an array of labels to 3d image</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>labels</strong> (<em>numpy.array</em>) – The array of integer labels</p></li>
+<li><p><strong>new_shape</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a>) – The new shape for the volume</p></li>
+<li><p><strong>zxy</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – Unflatten in z, x, y order</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns ArrayLike<span class="colon">:</span></dt>
+<dd class="field-even"><p>The 4d image</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.combine_volumes_into_4d">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">combine_volumes_into_4d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">volumes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_file</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alerts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#combine_volumes_into_4d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.combine_volumes_into_4d" title="Link to this definition"></a></dt>
+<dd><p>From a list of 3D volumes, build a 4D image.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>volumes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – A list of Image tuples describing volumes</p></li>
+<li><p><strong>output_file</strong> – The path to save the 4D file</p></li>
+<li><p><strong>alerts</strong> – If not None, a list for passing back alerts</p></li>
+<li><p><strong>logger</strong> (<a class="reference external" href="https://docs.python.org/3/library/logging.html#logging.Logger" title="(in Python v3.15)"><em>logging.Logger</em></a>) – A logger for output</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The 4D Nifti1Image object</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.explode_4d_into_volumes">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">explode_4d_into_volumes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">image</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name_template</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ignored_volumes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#explode_4d_into_volumes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.explode_4d_into_volumes" title="Link to this definition"></a></dt>
+<dd><p>Save individual 3d volumes from 4d image.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>image</strong> – 4d nifti image</p></li>
+<li><p><strong>out_path</strong> – path to save separate volumes</p></li>
+<li><p><strong>name_template</strong> – format string for naming volume files</p></li>
+<li><p><strong>ignored_volumes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>) – a list of volumes to pass over and not use</p></li>
+<li><p><strong>logger</strong> – logger object for writing information</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>list of individual volumes</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.characterize_mid_times">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">characterize_mid_times</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mid_times</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">missing_mid_times</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beginning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#characterize_mid_times"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.characterize_mid_times" title="Link to this definition"></a></dt>
+<dd><p>From an array of timing mid-points, return durations and end points.</p>
+<p>We are typically provided a list of mid-times representing the time
+of each PET acquisition. But PET volumes are acquired with
+different amounts of time between each one, so the TAC is not
+sampled linearly. We can use those mid-times to also
+calculate how much time span each volume represents when the
+scans are spaced differently. This function calculates those data
+and returns a pandas dataframe containing them for each point
+in time.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>mid_times</strong> (<em>Iterable</em>) – A list or array of timing midpoints.</p></li>
+<li><p><strong>missing_mid_times</strong> (<em>Iterable</em>) – left out timing midpoints.</p></li>
+<li><p><strong>beginning</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Assumed 0.0, when the first mid-time started</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return pandas.DataFrame<span class="colon">:</span></dt>
+<dd class="field-even"><p>data about each time point in mid_times</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.image_in_millicuries">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">image_in_millicuries</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">image</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#image_in_millicuries"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.image_in_millicuries" title="Link to this definition"></a></dt>
+<dd><p>Return an image in millicuries from existing units.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>image</strong> (<em>Nifti1Image</em>) – The current image</p></li>
+<li><p><strong>units</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The current image’s units</p></li>
+<li><p><strong>logger</strong> (<em>logging.logger</em>) – A stream to output a warning</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns nib.nifti2.Nifti2Image<span class="colon">:</span></dt>
+<dd class="field-even"><p>An image in mCi</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.get_kde_fwhm_points">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">get_kde_fwhm_points</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'count'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_bootstraps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#get_kde_fwhm_points"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.get_kde_fwhm_points" title="Link to this definition"></a></dt>
+<dd><p>From a collection of values, return fwhm and peak x,y</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.from_cache">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">from_cache</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cache_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filename</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#from_cache"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.from_cache" title="Link to this definition"></a></dt>
+<dd><p>Look for cached data, return it if available.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.to_cache">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">to_cache</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">thing</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filename</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#to_cache"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.to_cache" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.get_cluster_blobs">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">get_cluster_blobs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">array_3d</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_gap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">messages</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#get_cluster_blobs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.get_cluster_blobs" title="Link to this definition"></a></dt>
+<dd><p>Find connected blobs in array_3d</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.dice_coef">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">dice_coef</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_true</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_pred</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#dice_coef"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.dice_coef" title="Link to this definition"></a></dt>
+<dd><p>Calculate one scalar Dice’s coefficient for two binary vectors.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.dice_similarity">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">dice_similarity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mat_a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mat_b</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#dice_similarity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.dice_similarity" title="Link to this definition"></a></dt>
+<dd><p>Calculate Dice’s coefficients across each row of each matrix.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.cos_sim_coef">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">cos_sim_coef</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_true</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_pred</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#cos_sim_coef"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.cos_sim_coef" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.mask_matrix">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">mask_matrix</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">labels</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#mask_matrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.mask_matrix" title="Link to this definition"></a></dt>
+<dd><p>Build a binary vector mask for each label in labels,
+then stack them into a matrix.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.get_mask_file">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">get_mask_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'unknown'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#get_mask_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.get_mask_file" title="Link to this definition"></a></dt>
+<dd><p>From a STARE run path, find the best vascular cluster.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.get_mask">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">get_mask</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mask_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#get_mask"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.get_mask" title="Link to this definition"></a></dt>
+<dd><p>Read the ‘mask_path’ file and return its contents</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.alternate_selected">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">alternate_selected</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">stare_output_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#alternate_selected"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.alternate_selected" title="Link to this definition"></a></dt>
+<dd><p>Find the log file, extract override lines, return override info.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.collapse_slices_3d">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">collapse_slices_3d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">along</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#collapse_slices_3d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.collapse_slices_3d" title="Link to this definition"></a></dt>
+<dd><p>With array data, average ‘by’ slices at a time over the ‘along’ axis.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.collapse_array_3d">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">collapse_array_3d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#collapse_array_3d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.collapse_array_3d" title="Link to this definition"></a></dt>
+<dd><p>With array data, average ‘by’ slices at a time over all dimensions.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.stat_str">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">stat_str</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#stat_str"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.stat_str" title="Link to this definition"></a></dt>
+<dd><p>Build a descriptive string about the values in the array provided.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>a</strong> (<em>np.array</em>) – Any numeric array to be summarized</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.get_s_i_axis">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">get_s_i_axis</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">img_shape</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">img_affine</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#get_s_i_axis"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.get_s_i_axis" title="Link to this definition"></a></dt>
+<dd><p>For an image with the given shape and affine, which axis is inf-sup?</p>
+<p>If the third of three axes is the inferior-superior axis, or S+,
+get_s_i_axis will return (2, 1). If it’s superior-inferior, or S-,
+it will return (2, -1). Other orderings are also available.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.get_s_i_density">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">get_s_i_density</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">image</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#get_s_i_density"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.get_s_i_density" title="Link to this definition"></a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.util.write_fsl_script">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.util.</span></span><span class="sig-name descname"><span class="pre">write_fsl_script</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">stare_output_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">script_file_name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/util.html#write_fsl_script"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.util.write_fsl_script" title="Link to this definition"></a></dt>
+<dd><p>Write a fsleyes script to view a background and provided image.</p>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="stare_pet.starelib.timeactivitycurve.html" class="btn btn-neutral float-left" title="stare_pet.starelib.timeactivitycurve" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="stare_pet.starelib.vascular_correction.html" class="btn btn-neutral float-right" title="stare_pet.starelib.vascular_correction" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

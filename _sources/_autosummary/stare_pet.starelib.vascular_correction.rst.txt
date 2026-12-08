@@ -1,0 +1,12 @@
+stare\_pet.starelib.vascular\_correction
+========================================
+
+.. automodule:: stare_pet.starelib.vascular_correction
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      tac_vascular_correction
+   

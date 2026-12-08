@@ -1,0 +1,13 @@
+stare\_pet.starelib.report
+==========================
+
+.. automodule:: stare_pet.starelib.report
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Report
+      Section
+   

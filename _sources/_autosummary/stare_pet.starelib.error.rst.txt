@@ -1,0 +1,14 @@
+stare\_pet.starelib.error
+=========================
+
+.. automodule:: stare_pet.starelib.error
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Failure
+      FailureCodes
+      FailureCollection
+   

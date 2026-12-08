@@ -1,0 +1,884 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.rendering &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.rendering</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for stare_pet.starelib.rendering</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nibabel</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.ndimage</span><span class="w"> </span><span class="kn">import</span> <span class="n">center_of_mass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">pyvista</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pv</span>
+<span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># pragma: no cover - depends on the install</span>
+    <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
+        <span class="s2">&quot;stare_pet.starelib.rendering needs the optional &#39;render&#39; extra. &quot;</span>
+        <span class="s2">&quot;Install it with `pip install </span><span class="se">\&quot;</span><span class="s2">stare_pet[render]</span><span class="se">\&quot;</span><span class="s2">`.&quot;</span>
+        <span class="s2">&quot;(or, from a checkout: `uv sync --extra render`)&quot;</span>
+    <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+
+
+<div class="viewcode-block" id="find_clipping_threshold">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.rendering.html#stare_pet.starelib.rendering.find_clipping_threshold">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_clipping_threshold</span><span class="p">(</span><span class="n">stare_out_path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Find the clipping threshold by parsing log files within the given path.</span>
+
+<span class="sd">    This function looks through log files named using the pattern &#39;stare_pet_*.log&#39;</span>
+<span class="sd">    in the specified directory. It scans the contents of these files for a</span>
+<span class="sd">    specific pattern indicating the axial slices to clip. If found, it</span>
+<span class="sd">    extracts and returns the integer clipping threshold. If no such value</span>
+<span class="sd">    is found or no log files are present, it defaults to returning 0.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    stare_out_path : pathlib.Path</span>
+<span class="sd">        The directory path containing the log files to be analyzed.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    int</span>
+<span class="sd">        The axial slicing clipping threshold extracted from the log files.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">log_files</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">stare_out_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">&quot;stare_pet_*.log&quot;</span><span class="p">),</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">log_files</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;no log file found&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="mi">0</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">log_file</span> <span class="ow">in</span> <span class="n">log_files</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Looking for clipping value in </span><span class="si">{</span><span class="n">log_file</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> / </span><span class="si">{</span><span class="n">log_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">log_file</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+                    <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;.*--axial-slices-to-clip[\s]+([0-9]+).*&quot;</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">match</span><span class="p">:</span>
+                        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  found it: </span><span class="si">{</span><span class="n">match</span><span class="o">.</span><span class="n">groups</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  never found it&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="mi">0</span></div>
+
+
+
+<div class="viewcode-block" id="pc_brain_likelihood">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.rendering.html#stare_pet.starelib.rendering.pc_brain_likelihood">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pc_brain_likelihood</span><span class="p">(</span><span class="n">pc_img</span><span class="p">,</span> <span class="n">save_img_as</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; &quot;&quot;&quot;</span>
+
+    <span class="c1"># TODO: Make the sphere round in world coordinates rather than voxel</span>
+    <span class="c1"># TODO: Expand the sphere to twice that radius; pc0 is cortex not ventricles</span>
+    <span class="n">position</span> <span class="o">=</span> <span class="n">center_of_mass</span><span class="p">(</span><span class="n">pc_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">())</span>
+    <span class="n">mass</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">pc_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">))</span>
+    <span class="c1"># If the brain were a perfect sphere with all voxels packed perfectly inside:</span>
+    <span class="n">radius</span> <span class="o">=</span> <span class="p">((</span><span class="mi">3</span> <span class="o">*</span> <span class="n">mass</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span><span class="p">))</span> <span class="o">**</span> <span class="p">(</span><span class="mf">1.</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="c1"># But we want to account for ventricles, nonsphericity, etc.,</span>
+    <span class="c1"># and still capture most/all the brain.</span>
+    <span class="n">radius</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">radius</span>
+
+    <span class="c1"># assume shape and position have the same length and contain ints</span>
+    <span class="c1"># the units are pixels / voxels (px for short)</span>
+    <span class="c1"># radius is a int or float in px</span>
+    <span class="n">dims</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">pc_img</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">position</span><span class="p">)</span> <span class="o">==</span> <span class="n">dims</span>
+    <span class="n">semisizes</span> <span class="o">=</span> <span class="p">(</span><span class="n">radius</span><span class="p">,)</span> <span class="o">*</span> <span class="n">dims</span>
+
+    <span class="c1"># genereate the grid for the support points</span>
+    <span class="c1"># centered at the position indicated by position</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="p">[</span><span class="nb">slice</span><span class="p">(</span><span class="o">-</span><span class="n">x0</span><span class="p">,</span> <span class="n">dim</span> <span class="o">-</span> <span class="n">x0</span><span class="p">)</span> <span class="k">for</span> <span class="n">x0</span><span class="p">,</span> <span class="n">dim</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">position</span><span class="p">,</span> <span class="n">pc_img</span><span class="o">.</span><span class="n">shape</span><span class="p">)]</span>
+    <span class="n">position</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ogrid</span><span class="p">[</span><span class="n">grid</span><span class="p">]</span>
+    <span class="c1"># calculate the distance of all points from `position` center</span>
+    <span class="c1"># scaled by the radius</span>
+    <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">pc_img</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">x_i</span><span class="p">,</span> <span class="n">semisize</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">position</span><span class="p">,</span> <span class="n">semisizes</span><span class="p">):</span>
+        <span class="c1"># this can be generalized for exponent != 2</span>
+        <span class="c1"># in which case `(x_i / semisize)`</span>
+        <span class="c1"># would become `np.abs(x_i / semisize)`</span>
+        <span class="n">arr</span> <span class="o">+=</span> <span class="p">(</span><span class="n">x_i</span> <span class="o">/</span> <span class="n">semisize</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+
+    <span class="c1"># the inner part of the sphere will have distance below or equal to 1</span>
+    <span class="n">sphere_mask</span> <span class="o">=</span> <span class="n">arr</span> <span class="o">&lt;=</span> <span class="mf">1.0</span>
+
+    <span class="n">voxels_inside_sphere</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">sphere_mask</span> <span class="o">&amp;</span> <span class="n">pc_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">))</span>
+    <span class="n">voxels_outside_sphere</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">~</span><span class="n">sphere_mask</span> <span class="o">&amp;</span> <span class="n">pc_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">))</span>
+
+    <span class="k">if</span> <span class="n">save_img_as</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">sphere_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">nifti1</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span><span class="n">sphere_mask</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">),</span> <span class="n">pc_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span>
+        <span class="n">sphere_img</span><span class="o">.</span><span class="n">to_filename</span><span class="p">(</span><span class="n">save_img_as</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">voxels_inside_sphere</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> voxels inside the sphere, </span><span class="si">{</span><span class="n">voxels_outside_sphere</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> outside&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">voxels_inside_sphere</span> <span class="o">/</span> <span class="p">(</span><span class="n">voxels_inside_sphere</span> <span class="o">+</span>  <span class="n">voxels_outside_sphere</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="get_nifti_world_corners">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.rendering.html#stare_pet.starelib.rendering.get_nifti_world_corners">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_nifti_world_corners</span><span class="p">(</span><span class="n">nii_img</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Extracts the world-space coordinates of the corners of a 3D NIfTI image.</span>
+
+<span class="sd">    This function computes the coordinates of the corners of a three-dimensional</span>
+<span class="sd">    NIfTI image in world space using the affine transformation matrix stored in</span>
+<span class="sd">    the NIfTI image. By default, it performs silently but can optionally provide</span>
+<span class="sd">    details about the voxel and world-space corner coordinates through logs.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    nii_img : nibabel.Nifti1Image</span>
+<span class="sd">        The NIfTI image object to compute the world-space corner coordinates for.</span>
+<span class="sd">        Must include the affine transformation matrix and the image data.</span>
+<span class="sd">    verbose : bool, optional</span>
+<span class="sd">        A flag to control whether detailed logs about voxel and world-space</span>
+<span class="sd">        coordinates of the corners are printed. Defaults to False.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    numpy.ndarray</span>
+<span class="sd">        A 3 x 8 array containing the world-space coordinates of the image corners.</span>
+<span class="sd">        Each column corresponds to a corner of the input NIfTI volume.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">n_x</span><span class="p">,</span> <span class="n">n_y</span><span class="p">,</span> <span class="n">n_z</span> <span class="o">=</span> <span class="n">nii_img</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">voxel_corners</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
+        <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">n_x</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n_x</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n_x</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n_x</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+        <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n_y</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_y</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n_y</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_y</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+        <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n_z</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_z</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_z</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_z</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+        <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
+    <span class="p">])</span>
+    <span class="n">world_corners_homogeneous</span> <span class="o">=</span> <span class="n">nii_img</span><span class="o">.</span><span class="n">affine</span> <span class="o">@</span> <span class="n">voxel_corners</span>
+    <span class="n">world_corners</span> <span class="o">=</span> <span class="n">world_corners_homogeneous</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:]</span>
+
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">voxel_corners</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">world_corners</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">world_corners</span></div>
+
+
+
+<div class="viewcode-block" id="nifti_img_to_stage">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.rendering.html#stare_pet.starelib.rendering.nifti_img_to_stage">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">nifti_img_to_stage</span><span class="p">(</span><span class="n">nii_img</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Using a 3D NIfTI image for scene boundaries, return floor and back wall meshes.</span>
+
+<span class="sd">    This function processes a 3D NIfTI image file to extract its spatial information,</span>
+<span class="sd">    constructs corresponding bounding geometries (floor and back wall), and generates</span>
+<span class="sd">    a combined PyVista mesh. Optionally, details about the image and its derived</span>
+<span class="sd">    properties can be printed based on user preference.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    nii_img : nib.nifti1.Nifti1Image</span>
+<span class="sd">        The NIfTI file to be processed.</span>
+<span class="sd">    verbose : bool, optional</span>
+<span class="sd">        If True, prints detailed information about the NIfTI image and the resulting</span>
+<span class="sd">        mesh. Default is False.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pyvista.PolyData</span>
+<span class="sd">        A PyVista mesh containing the floor and back wall geometries derived from</span>
+<span class="sd">        the spatial properties of the input image.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Load the data and pull orientation info from the header/affine</span>
+    <span class="n">zooms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">nii_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)[:</span><span class="mi">3</span><span class="p">]</span>
+    <span class="n">origin</span> <span class="o">=</span> <span class="n">nii_img</span><span class="o">.</span><span class="n">affine</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
+
+    <span class="c1"># Calculate the world-coordinate bounding box for the image</span>
+    <span class="n">world_corners</span> <span class="o">=</span> <span class="n">get_nifti_world_corners</span><span class="p">(</span><span class="n">nii_img</span><span class="p">)</span>
+    <span class="n">world_origin</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="p">:]),</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Report on our findings if the caller cares</span>
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Image dimensions: </span><span class="si">{</span><span class="n">nii_img</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Image affine:</span><span class="se">\n</span><span class="si">{</span><span class="n">nii_img</span><span class="o">.</span><span class="n">affine</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Image orientation: </span><span class="si">{</span><span class="n">nib</span><span class="o">.</span><span class="n">aff2axcodes</span><span class="p">(</span><span class="n">nii_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Spacing: </span><span class="si">{</span><span class="n">zooms</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Affine Origin : </span><span class="si">{</span><span class="n">origin</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  World Origin : </span><span class="si">{</span><span class="n">world_origin</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Create a grid of ALL voxels, regardless of value</span>
+    <span class="n">min_x</span><span class="p">,</span> <span class="n">max_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:])</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">zooms</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">min_y</span><span class="p">,</span> <span class="n">max_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:])</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">zooms</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">min_z</span><span class="p">,</span> <span class="n">max_z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="p">:]),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="p">:])</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">zooms</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+    <span class="c1"># Build a floor at min_z (with S+, max_z is the top)</span>
+    <span class="n">floor_mesh</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">PolyData</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
+            <span class="p">[</span><span class="n">min_x</span><span class="p">,</span> <span class="n">min_y</span><span class="p">,</span> <span class="n">min_z</span><span class="p">,</span> <span class="p">],</span>
+            <span class="p">[</span><span class="n">min_x</span><span class="p">,</span> <span class="n">max_y</span><span class="p">,</span> <span class="n">min_z</span><span class="p">,</span> <span class="p">],</span>
+            <span class="p">[</span><span class="n">max_x</span><span class="p">,</span> <span class="n">max_y</span><span class="p">,</span> <span class="n">min_z</span><span class="p">,</span> <span class="p">],</span>
+            <span class="p">[</span><span class="n">max_x</span><span class="p">,</span> <span class="n">min_y</span><span class="p">,</span> <span class="n">min_z</span><span class="p">,</span> <span class="p">],</span>
+        <span class="p">]),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]),</span>
+    <span class="p">)</span>
+    <span class="c1"># Build a back wall at min_y (with A+, max_y is the front)</span>
+    <span class="n">back_mesh</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">PolyData</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
+            <span class="p">[</span><span class="n">min_x</span><span class="p">,</span> <span class="n">min_y</span><span class="p">,</span> <span class="n">min_z</span><span class="p">,</span> <span class="p">],</span>
+            <span class="p">[</span><span class="n">max_x</span><span class="p">,</span> <span class="n">min_y</span><span class="p">,</span> <span class="n">min_z</span><span class="p">,</span> <span class="p">],</span>
+            <span class="p">[</span><span class="n">max_x</span><span class="p">,</span> <span class="n">min_y</span><span class="p">,</span> <span class="n">max_z</span><span class="p">,</span> <span class="p">],</span>
+            <span class="p">[</span><span class="n">min_x</span><span class="p">,</span> <span class="n">min_y</span><span class="p">,</span> <span class="n">max_z</span><span class="p">,</span> <span class="p">],</span>
+        <span class="p">]),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]),</span>
+    <span class="p">)</span>
+    <span class="n">mesh</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">merge</span><span class="p">([</span><span class="n">floor_mesh</span><span class="p">,</span> <span class="n">back_mesh</span><span class="p">,</span> <span class="p">])</span>
+
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Bounds : </span><span class="si">{</span><span class="n">mesh</span><span class="o">.</span><span class="n">bounds</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Center : </span><span class="si">{</span><span class="n">mesh</span><span class="o">.</span><span class="n">center</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">mesh</span></div>
+
+
+
+<div class="viewcode-block" id="clip_box_mesh">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.rendering.html#stare_pet.starelib.rendering.clip_box_mesh">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">clip_box_mesh</span><span class="p">(</span><span class="n">nii_img</span><span class="p">,</span> <span class="n">clip_slices</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Return a mesh representation of the clipped portion of the volume.</span>
+
+<span class="sd">    This function extracts world-coordinate bounding box information from a 3D NIfTI</span>
+<span class="sd">    image and generates a rectangular mesh representing to the defined slice</span>
+<span class="sd">    range in the z-dimension. Optionally provides verbose information about</span>
+<span class="sd">    the image and clipping parameters.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    nii_img : nib.Nifti1Image</span>
+<span class="sd">        The NIfTI format image containing the 3D imaging data.</span>
+<span class="sd">    clip_slices : int</span>
+<span class="sd">        Number of slices to include in the clipped bounding box along the z-axis.</span>
+<span class="sd">    verbose : bool</span>
+<span class="sd">        If True, prints detailed information about image properties, world</span>
+<span class="sd">        orientation, and clipping bounds.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pyvista.PolyData</span>
+<span class="sd">        A 3D rectangular mesh model (cube) with bounds clipped along the z-axis</span>
+<span class="sd">        up to the specified `clip_slices` slices in world coordinates.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Load the data and pull orientation info from the header/affine</span>
+    <span class="n">zooms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">nii_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)[:</span><span class="mi">3</span><span class="p">]</span>
+    <span class="n">origin</span> <span class="o">=</span> <span class="n">nii_img</span><span class="o">.</span><span class="n">affine</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
+
+    <span class="c1"># Calculate the world-coordinate bounding box for the image</span>
+    <span class="n">world_corners</span> <span class="o">=</span> <span class="n">get_nifti_world_corners</span><span class="p">(</span><span class="n">nii_img</span><span class="p">)</span>
+    <span class="n">world_origin</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="p">:]),</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Report on our findings if the caller cares</span>
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Image dimensions: </span><span class="si">{</span><span class="n">nii_img</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Image affine:</span><span class="se">\n</span><span class="si">{</span><span class="n">nii_img</span><span class="o">.</span><span class="n">affine</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Image orientation: </span><span class="si">{</span><span class="n">nib</span><span class="o">.</span><span class="n">aff2axcodes</span><span class="p">(</span><span class="n">nii_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Spacing: </span><span class="si">{</span><span class="n">zooms</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Affine Origin : </span><span class="si">{</span><span class="n">origin</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  World Origin : </span><span class="si">{</span><span class="n">world_origin</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Create a grid of ALL voxels, regardless of value</span>
+    <span class="n">min_x</span><span class="p">,</span> <span class="n">max_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:])</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">zooms</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">min_y</span><span class="p">,</span> <span class="n">max_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:])</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">zooms</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">min_z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="p">:])</span>
+    <span class="n">max_z</span> <span class="o">=</span> <span class="n">min_z</span> <span class="o">+</span> <span class="n">clip_slices</span> <span class="o">*</span> <span class="nb">abs</span><span class="p">(</span><span class="n">zooms</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+
+    <span class="c1"># Build a cube around the clipped data</span>
+    <span class="n">mesh</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">Cube</span><span class="p">(</span>
+        <span class="n">bounds</span><span class="o">=</span><span class="p">(</span><span class="n">min_x</span><span class="p">,</span> <span class="n">max_x</span><span class="p">,</span> <span class="n">min_y</span><span class="p">,</span> <span class="n">max_y</span><span class="p">,</span> <span class="n">min_z</span><span class="p">,</span> <span class="n">max_z</span><span class="p">),</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Bounds : </span><span class="si">{</span><span class="n">mesh</span><span class="o">.</span><span class="n">bounds</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Center : </span><span class="si">{</span><span class="n">mesh</span><span class="o">.</span><span class="n">center</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">mesh</span></div>
+
+
+
+<div class="viewcode-block" id="nifti_mask_to_mesh">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.rendering.html#stare_pet.starelib.rendering.nifti_mask_to_mesh">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">nifti_mask_to_mesh</span><span class="p">(</span><span class="n">mask_img</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;voxel&quot;</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Converts a NIfTI mask file to a 3D surface mesh.</span>
+
+<span class="sd">    This function processes a NIfTI mask image to generate a 3D mesh either</span>
+<span class="sd">    using a voxel thresholding approach or marching cubes algorithm. It handles</span>
+<span class="sd">    NIfTI file loading, orientation adjustments based on affine transformations,</span>
+<span class="sd">    and creates a `pyvista` mesh for visualization. Verbose mode provides</span>
+<span class="sd">    additional details about the loaded NIfTI file and mesh generation process.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    mask_img : nibabel.nifti1.Nifti1Image</span>
+<span class="sd">        The NIfTI mask image to be processed.</span>
+
+<span class="sd">    method : str, optional</span>
+<span class="sd">        The method for mesh generation. Must be one of:</span>
+
+<span class="sd">        - &#39;voxel&#39;: Uses thresholding to create the mesh directly from voxel values.</span>
+<span class="sd">        - &#39;marching cubes&#39;: Applies the marching cubes algorithm for continuous</span>
+<span class="sd">          surface generation. Default method is &#39;voxel&#39;.</span>
+
+<span class="sd">    verbose : bool, optional</span>
+<span class="sd">        If True, logs detailed information about the NIfTI file, orientation,</span>
+<span class="sd">        and generated mesh properties. If False, suppresses logging messages.</span>
+<span class="sd">        Default is False.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pyvista.DataSet</span>
+<span class="sd">        The generated 3D mesh object, using either voxel thresholding or the</span>
+<span class="sd">        marching cubes algorithm, based on the specified `method`.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Load the data and pull orientation info from the header/affine</span>
+    <span class="n">img_data</span> <span class="o">=</span> <span class="n">mask_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span>
+    <span class="n">zooms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">mask_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)[:</span><span class="mi">3</span><span class="p">]</span>
+    <span class="n">origin</span> <span class="o">=</span> <span class="n">mask_img</span><span class="o">.</span><span class="n">affine</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
+
+    <span class="c1"># Calculate the world-coordinate bounding box for the image</span>
+    <span class="n">world_corners</span> <span class="o">=</span> <span class="n">get_nifti_world_corners</span><span class="p">(</span><span class="n">mask_img</span><span class="p">)</span>
+    <span class="n">world_origin</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="p">:]),</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Report on our findings if the caller cares</span>
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Image dimensions: </span><span class="si">{</span><span class="n">mask_img</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Image affine:</span><span class="se">\n</span><span class="si">{</span><span class="n">mask_img</span><span class="o">.</span><span class="n">affine</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Image orientation: </span><span class="si">{</span><span class="n">nib</span><span class="o">.</span><span class="n">aff2axcodes</span><span class="p">(</span><span class="n">mask_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Spacing: </span><span class="si">{</span><span class="n">zooms</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Affine Origin : </span><span class="si">{</span><span class="n">origin</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  World Origin : </span><span class="si">{</span><span class="n">world_origin</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Order the matrix to RAS+ world space (scaled via spacing later)</span>
+    <span class="k">if</span> <span class="n">zooms</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  -- detected negative zoom (x), flipping image data &amp; &quot;</span>
+                  <span class="sa">f</span><span class="s2">&quot;shifting origin by </span><span class="si">{</span><span class="n">mask_img</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">zooms</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">img_data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flip</span><span class="p">(</span><span class="n">img_data</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="c1"># origin[0] = origin[0] + ((mask_img.shape[0] - 1) * zooms[0])</span>
+    <span class="k">if</span> <span class="n">zooms</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  -- detected negative zoom (y), flipping image data &amp; &quot;</span>
+                  <span class="sa">f</span><span class="s2">&quot;shifting origin by </span><span class="si">{</span><span class="n">mask_img</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">zooms</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">img_data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flip</span><span class="p">(</span><span class="n">img_data</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="c1"># origin[1] = origin[1] + ((mask_img.shape[1] - 1) * zooms[1])</span>
+    <span class="k">if</span> <span class="n">zooms</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  -- detected negative zoom (z), flipping image data &amp; &quot;</span>
+                  <span class="sa">f</span><span class="s2">&quot;shifting origin by </span><span class="si">{</span><span class="n">mask_img</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">zooms</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">img_data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flip</span><span class="p">(</span><span class="n">img_data</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+        <span class="c1"># origin[2] = origin[2] + ((mask_img.shape[2] - 1) * zooms[2])</span>
+
+    <span class="c1"># if verbose:</span>
+    <span class="c1">#     print(f&quot;  Modified Origin : {origin}&quot;)</span>
+
+    <span class="c1"># Create a grid of ALL voxels, regardless of value</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">ImageData</span><span class="p">(</span>
+        <span class="n">dimensions</span><span class="o">=</span><span class="n">mask_img</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span>
+        <span class="n">spacing</span><span class="o">=</span><span class="nb">abs</span><span class="p">(</span><span class="n">zooms</span><span class="p">),</span>
+        <span class="n">origin</span><span class="o">=</span><span class="n">world_origin</span>
+    <span class="p">)</span>
+    <span class="n">grid</span><span class="o">.</span><span class="n">point_data</span><span class="p">[</span><span class="s1">&#39;mask_values&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">img_data</span><span class="o">.</span><span class="n">flatten</span><span class="p">(</span><span class="n">order</span><span class="o">=</span><span class="s1">&#39;F&#39;</span><span class="p">)</span>
+
+    <span class="c1"># Either bound the voxels explicitly or find a boundary between 0s and 1s</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;voxel&quot;</span><span class="p">:</span>
+        <span class="n">mesh</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">threshold</span><span class="p">(</span>
+            <span class="mi">1</span><span class="p">,</span> <span class="n">scalars</span><span class="o">=</span><span class="s2">&quot;mask_values&quot;</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;marching cubes&quot;</span><span class="p">:</span>
+        <span class="n">mesh</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">contour</span><span class="p">(</span>
+            <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="p">],</span> <span class="n">scalars</span><span class="o">=</span><span class="s2">&quot;mask_values&quot;</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;marching_cubes&quot;</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unrecognized method: &#39;</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2">&#39;. &quot;</span>
+                         <span class="sa">f</span><span class="s2">&quot;Only &#39;voxel&#39; and &#39;marching cubes&#39; are supported.&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Bounds (</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2">): </span><span class="si">{</span><span class="n">mesh</span><span class="o">.</span><span class="n">bounds</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Center (</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2">): </span><span class="si">{</span><span class="n">mesh</span><span class="o">.</span><span class="n">center</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">mesh</span></div>
+
+
+
+<div class="viewcode-block" id="render_masks">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.rendering.html#stare_pet.starelib.rendering.render_masks">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">render_masks</span><span class="p">(</span><span class="n">stare_output_path</span><span class="p">,</span>
+                 <span class="n">window_size</span><span class="o">=</span><span class="p">(</span><span class="mi">1920</span><span class="p">,</span> <span class="mi">1072</span><span class="p">),</span> <span class="n">background_color</span><span class="o">=</span><span class="s2">&quot;aliceblue&quot;</span><span class="p">,</span>
+                 <span class="n">brain_color</span><span class="o">=</span><span class="s2">&quot;cornsilk&quot;</span><span class="p">,</span> <span class="n">clip_color</span><span class="o">=</span><span class="s2">&quot;dodgerblue&quot;</span><span class="p">,</span>
+                 <span class="n">step_1_color</span><span class="o">=</span><span class="s2">&quot;lemonchiffon&quot;</span><span class="p">,</span> <span class="n">step_2_color</span><span class="o">=</span><span class="s2">&quot;red&quot;</span><span class="p">,</span>
+                 <span class="n">include_brain</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">brain_file</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">step_1_nii_file</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">step_2_nii_file</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">camera_up_angle</span> <span class="o">=</span> <span class="mf">15.0</span><span class="p">,</span> <span class="n">camera_left_angle</span> <span class="o">=</span> <span class="mf">20.0</span><span class="p">,</span>
+                 <span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">save_movie</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">output_file</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">show_in_notebook</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                 <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Renders 3D masks and related anatomical structures from provided or default neuroimaging</span>
+<span class="sd">    data files to create visualizations. The rendering includes optional PCA visualization,</span>
+<span class="sd">    specific neurovascular clusters, a clipping plane, and labeled orientation markers. Camera</span>
+<span class="sd">    angles and position can be adjusted to create custom viewing perspectives, and the resulting</span>
+<span class="sd">    scene can be saved as a static image or a movie.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    stare_output_path : Path</span>
+<span class="sd">        Path to the directory containing STARE output data.</span>
+<span class="sd">    window_size : tuple of int, optional</span>
+<span class="sd">        Size of the rendering window in pixels as (width, height). Default is (1920, 1080).</span>
+<span class="sd">    background_color : str, optional</span>
+<span class="sd">        Color of the stage&#39;s background in the visualization. Default is &quot;aliceblue&quot;.</span>
+<span class="sd">    brain_color : str, optional</span>
+<span class="sd">        Color of the brain shape in the scene. Default is &quot;cornsilk&quot;.</span>
+<span class="sd">    clip_color : str, optional</span>
+<span class="sd">        Color of the clipping plane in the scene. Default is &quot;dodgerblue&quot;.</span>
+<span class="sd">    step_1_color : str, optional</span>
+<span class="sd">        Color of the step 1 cluster mask in the scene. Default is &quot;lemonchiffon&quot;.</span>
+<span class="sd">    step_2_color : str, optional</span>
+<span class="sd">        Color of the step 2 cluster mask in the scene. Default is &quot;red&quot;.</span>
+<span class="sd">    include_brain : bool, optional</span>
+<span class="sd">        Whether to include PCA visualization using the `brain_file`. Default is True.</span>
+<span class="sd">    brain_file : Path, optional</span>
+<span class="sd">        Path to the NIfTI file for a brain mask (or principal components). This is used if</span>
+<span class="sd">        `include_brain` is True. If not provided, a default path relative to `stare_output_path`</span>
+<span class="sd">        is used.</span>
+<span class="sd">    step_1_nii_file : Path, optional</span>
+<span class="sd">        Path to the NIfTI file for the vascular cluster produced during step 1. If not provided,</span>
+<span class="sd">        a default path relative to `stare_output_path` is used.</span>
+<span class="sd">    step_2_nii_file : Path, optional</span>
+<span class="sd">        Path to the NIfTI file for the vascular cluster produced during step 2. If not provided,</span>
+<span class="sd">        a default path relative to `stare_output_path` is used.</span>
+<span class="sd">    camera_up_angle : float, optional</span>
+<span class="sd">        Angle in degrees to tilt the camera upward from the center plane. Default is 15.0.</span>
+<span class="sd">    camera_left_angle : float, optional</span>
+<span class="sd">        Angle in degrees to offset the camera to the left of the scene. Default is 20.0.</span>
+<span class="sd">    title : str, optional</span>
+<span class="sd">        If provided, the title will be used as a label on the back wall of the visualization.</span>
+<span class="sd">    save_image : bool, optional</span>
+<span class="sd">        Whether to save the resulting scene as a static png image.</span>
+<span class="sd">        Default is True.</span>
+<span class="sd">        The image will be named the same as the step_1_nii_file, but with .png, if unspecified</span>
+<span class="sd">    save_movie : bool, optional</span>
+<span class="sd">        Whether to save the resulting scene as a movie file in addition to a static image.</span>
+<span class="sd">        Default is False. The movie will be named the same as the output png file, with</span>
+<span class="sd">        an mp4 extension.</span>
+<span class="sd">    output_file : str, optional</span>
+<span class="sd">        Path to the output png file. If not provided, the file will be written to the</span>
+<span class="sd">        stare_output_path/figures/ directory alongside other figures.</span>
+<span class="sd">    show_in_notebook : bool, optional</span>
+<span class="sd">        If set to True, pyvista should render an interactive window in the calling</span>
+<span class="sd">        Jupyter notebook. By default, False, rendering will happen quietly in the background.</span>
+<span class="sd">        Default is False.</span>
+<span class="sd">    verbose : bool, optional</span>
+<span class="sd">        Whether to print detailed diagnostic information during processing and rendering.</span>
+<span class="sd">        Default is False.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    a dict containing the paths and plotter used to create the visualization.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Resolve files</span>
+    <span class="k">if</span> <span class="n">step_2_nii_file</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">step_1_nii_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Explicitly render only the provided step_1, ignoring step_2</span>
+        <span class="n">step_2_nii_file</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">&quot;/DOES/NOT/EXIST/FILE.nii.gz&quot;</span><span class="p">)</span>
+    <span class="c1"># If not explicitly provided, try four possibilities for the step one cluster mask</span>
+    <span class="k">if</span> <span class="n">step_1_nii_file</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">step_1_nii_file</span> <span class="o">=</span> <span class="n">stare_output_path</span> <span class="o">/</span> <span class="s2">&quot;masks&quot;</span> <span class="o">/</span> <span class="s2">&quot;cluster_step-1_best_mask_orig.nii.gz&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">step_1_nii_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">step_1_nii_file</span> <span class="o">=</span> <span class="n">stare_output_path</span> <span class="o">/</span> <span class="s2">&quot;masks&quot;</span> <span class="o">/</span> <span class="s2">&quot;cluster_step-1_best_mask.nii.gz&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">step_1_nii_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">step_1_nii_file</span> <span class="o">=</span> <span class="n">stare_output_path</span> <span class="o">/</span> <span class="s2">&quot;clusters&quot;</span> <span class="o">/</span> <span class="s2">&quot;cluster_step-1_best_mask_orig.nii.gz&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">step_1_nii_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">step_1_nii_file</span> <span class="o">=</span> <span class="n">stare_output_path</span> <span class="o">/</span> <span class="s2">&quot;clusters&quot;</span> <span class="o">/</span> <span class="s2">&quot;cluster_step-1_best_mask.nii.gz&quot;</span>
+    <span class="c1"># If not explicitly provided, try four possibilities for the step two cluster mask</span>
+    <span class="k">if</span> <span class="n">step_2_nii_file</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">step_2_nii_file</span> <span class="o">=</span> <span class="n">stare_output_path</span> <span class="o">/</span> <span class="s2">&quot;masks&quot;</span> <span class="o">/</span> <span class="s2">&quot;cluster_step-2_best_mask_orig.nii.gz&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">step_2_nii_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">step_2_nii_file</span> <span class="o">=</span> <span class="n">stare_output_path</span> <span class="o">/</span> <span class="s2">&quot;masks&quot;</span> <span class="o">/</span> <span class="s2">&quot;cluster_step-2_best_mask.nii.gz&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">step_2_nii_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">step_2_nii_file</span> <span class="o">=</span> <span class="n">stare_output_path</span> <span class="o">/</span> <span class="s2">&quot;clusters&quot;</span> <span class="o">/</span> <span class="s2">&quot;cluster_step-2_best_mask_orig.nii.gz&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">step_2_nii_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">step_2_nii_file</span> <span class="o">=</span> <span class="n">stare_output_path</span> <span class="o">/</span> <span class="s2">&quot;clusters&quot;</span> <span class="o">/</span> <span class="s2">&quot;cluster_step-2_best_mask.nii.gz&quot;</span>
+    <span class="k">if</span> <span class="n">include_brain</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Using </span><span class="si">{</span><span class="n">brain_file</span><span class="si">}</span><span class="s2"> as brain approximation&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">brain_file</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">brain_file</span> <span class="o">=</span> <span class="n">stare_output_path</span> <span class="o">/</span> <span class="s2">&quot;debug&quot;</span> <span class="o">/</span> <span class="s2">&quot;components&quot;</span> <span class="o">/</span> <span class="s2">&quot;pca_6.nii.gz&quot;</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No brain reference. &#39;include_brain&#39;=</span><span class="si">{</span><span class="n">include_brain</span><span class="si">}</span><span class="s2">; &#39;brain_file&#39;=</span><span class="si">{</span><span class="n">brain_file</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="n">exemplar_file</span> <span class="o">=</span> <span class="n">step_1_nii_file</span>
+    <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="p">[</span><span class="n">step_1_nii_file</span><span class="p">,</span> <span class="n">step_2_nii_file</span><span class="p">,</span> <span class="n">brain_file</span><span class="p">,</span> <span class="p">]:</span>
+        <span class="k">if</span> <span class="n">file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">file</span> <span class="o">!=</span> <span class="kc">False</span> <span class="ow">and</span> <span class="n">file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">exemplar_file</span> <span class="o">=</span> <span class="n">file</span>
+            <span class="k">break</span>
+    <span class="n">exemplar_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">nifti1</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="o">.</span><span class="n">from_filename</span><span class="p">(</span><span class="n">exemplar_file</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Exemplar file: </span><span class="si">{</span><span class="n">exemplar_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Build the plotter and set the background color to white.</span>
+    <span class="k">if</span> <span class="n">show_in_notebook</span><span class="p">:</span>
+        <span class="n">pv</span><span class="o">.</span><span class="n">set_jupyter_backend</span><span class="p">(</span><span class="s2">&quot;trame&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">pv</span><span class="o">.</span><span class="n">OFF_SCREEN</span><span class="o">=</span><span class="kc">True</span>
+
+    <span class="n">p</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">Plotter</span><span class="p">(</span><span class="n">window_size</span><span class="o">=</span><span class="n">window_size</span><span class="p">,</span>
+                   <span class="n">off_screen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                   <span class="n">line_smoothing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                   <span class="n">polygon_smoothing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="p">)</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">set_background</span><span class="p">(</span><span class="n">color</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>
+
+    <span class="c1"># Add a &quot;stage&quot;, a floor and a back wall, to the scene.</span>
+    <span class="n">stage_mesh</span> <span class="o">=</span> <span class="n">nifti_img_to_stage</span><span class="p">(</span><span class="n">exemplar_img</span><span class="p">)</span>
+    <span class="n">_</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span>
+        <span class="n">stage_mesh</span><span class="p">,</span>
+        <span class="n">color</span><span class="o">=</span><span class="n">background_color</span><span class="p">,</span>
+        <span class="n">opacity</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span>
+        <span class="n">show_scalar_bar</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">show_edges</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="c1"># Add a &quot;brain&quot; shape to the scene.</span>
+    <span class="k">if</span> <span class="n">include_brain</span> <span class="ow">and</span> <span class="n">brain_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Adding PCA mask: </span><span class="si">{</span><span class="n">brain_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">mask_from_data</span><span class="p">(</span><span class="n">mask_3d_data</span><span class="p">):</span>
+<span class="w">            </span><span class="sd">&quot;&quot;&quot; From a 3d array of neuroimaging data, return a binary mask &quot;&quot;&quot;</span>
+            <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+                <span class="n">mask_3d_data</span> <span class="o">&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">mask_3d_data</span><span class="p">,</span> <span class="mi">95</span><span class="p">),</span>
+                <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span>
+            <span class="p">)</span>
+            <span class="k">return</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">pc_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span>
+
+        <span class="n">brain_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">nifti1</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="o">.</span><span class="n">from_filename</span><span class="p">(</span><span class="n">brain_file</span><span class="p">)</span>
+        <span class="n">mask_images</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="k">if</span> <span class="p">(</span>    <span class="p">(</span><span class="n">brain_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span>
+                <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">brain_file</span><span class="p">)</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">&quot;pca_6.nii.gz&quot;</span><span class="p">)</span> <span class="ow">and</span>
+                <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">brain_img</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="c1"># This is a principal components file.</span>
+            <span class="c1"># We need to check that voxels are within a sphere.</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">6</span><span class="p">):</span>
+                <span class="n">pc_data</span> <span class="o">=</span> <span class="n">brain_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">squeeze</span><span class="p">()</span>
+                <span class="n">pc_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+                    <span class="n">pc_data</span> <span class="o">&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">pc_data</span><span class="p">,</span> <span class="mi">95</span><span class="p">),</span>
+                    <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span>
+                <span class="p">)</span>
+                <span class="n">pc_mask_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span><span class="n">pc_mask</span><span class="p">,</span> <span class="n">brain_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span>
+                <span class="n">_pct_in</span> <span class="o">=</span> <span class="n">pc_brain_likelihood</span><span class="p">(</span>
+                    <span class="n">pc_mask_img</span><span class="p">,</span>
+                    <span class="n">save_img_as</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">brain_file</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.nii.gz&quot;</span><span class="p">,</span> <span class="s2">&quot;_sphere.nii.gz&quot;</span><span class="p">),</span>
+                    <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span>
+                <span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;writing sphere to </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">brain_file</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;.nii.gz&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;_sphere.nii.gz&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;pc </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_pct_in</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2"> score indicating brain.&quot;</span><span class="p">)</span>
+                <span class="c1"># file_path = str(brain_file).replace(&quot;_6&quot;, f&quot;_{i}_mask&quot;)</span>
+                <span class="c1"># pca_mask_img.to_filename(file_path)</span>
+                <span class="k">if</span> <span class="n">_pct_in</span> <span class="o">&gt;</span> <span class="mf">0.90</span><span class="p">:</span>
+                    <span class="n">mask_images</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pc_mask_img</span><span class="p">)</span>
+                    <span class="c1"># Use the first PC that isn&#39;t scattered noise</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># For an explicit brain mask, no need to check it&#39;s within a sphere.</span>
+            <span class="n">brain_data</span> <span class="o">=</span> <span class="n">brain_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span>
+            <span class="n">brain_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+                <span class="n">brain_data</span> <span class="o">&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">brain_data</span><span class="p">,</span> <span class="mi">95</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span>
+            <span class="p">)</span>
+            <span class="n">mask_images</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span><span class="n">brain_mask</span><span class="p">,</span> <span class="n">brain_img</span><span class="o">.</span><span class="n">affine</span><span class="p">))</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">mask_images</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">_</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span>
+                <span class="n">nifti_mask_to_mesh</span><span class="p">(</span><span class="n">mask_images</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;marching cubes&quot;</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">),</span>
+                <span class="n">color</span><span class="o">=</span><span class="n">brain_color</span><span class="p">,</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">show_edges</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="p">)</span>
+
+
+    <span class="c1"># Add step 1 vascular cluster to the scene</span>
+    <span class="k">if</span> <span class="n">step_1_nii_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Adding step 1 mask: </span><span class="si">{</span><span class="n">step_1_nii_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">step_1_nii_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">nifti1</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="o">.</span><span class="n">from_filename</span><span class="p">(</span><span class="n">step_1_nii_file</span><span class="p">)</span>
+        <span class="n">_</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span>
+            <span class="n">nifti_mask_to_mesh</span><span class="p">(</span><span class="n">step_1_nii_img</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;voxel&quot;</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">),</span>
+            <span class="n">color</span><span class="o">=</span><span class="n">step_1_color</span><span class="p">,</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">show_edges</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+        <span class="n">_</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span>
+            <span class="n">nifti_mask_to_mesh</span><span class="p">(</span><span class="n">step_1_nii_img</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;marching cubes&quot;</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">),</span>
+            <span class="n">color</span><span class="o">=</span><span class="n">step_1_color</span><span class="p">,</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">show_edges</span><span class="o">=</span><span class="kc">False</span>  <span class="c1"># was &quot;yellow&quot;</span>
+        <span class="p">)</span>
+    <span class="c1"># Add step 2 vascular cluster to the scene</span>
+    <span class="k">if</span> <span class="n">step_2_nii_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Adding step 2 mask: </span><span class="si">{</span><span class="n">step_2_nii_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">step_2_nii_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">nifti1</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="o">.</span><span class="n">from_filename</span><span class="p">(</span><span class="n">step_2_nii_file</span><span class="p">)</span>
+        <span class="n">_</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span>
+            <span class="n">nifti_mask_to_mesh</span><span class="p">(</span><span class="n">step_2_nii_img</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;voxel&quot;</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">),</span>
+            <span class="n">color</span><span class="o">=</span><span class="n">step_2_color</span><span class="p">,</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">show_edges</span><span class="o">=</span><span class="kc">False</span>  <span class="c1"># was &quot;coral&quot;</span>
+        <span class="p">)</span>
+        <span class="n">_</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span>
+            <span class="n">nifti_mask_to_mesh</span><span class="p">(</span><span class="n">step_2_nii_img</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;marching cubes&quot;</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">),</span>
+            <span class="n">color</span><span class="o">=</span><span class="n">step_2_color</span><span class="p">,</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">show_edges</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span>
+
+    <span class="c1"># Label L, R, S on the back wall of the scene.</span>
+    <span class="n">world_corners</span> <span class="o">=</span> <span class="n">get_nifti_world_corners</span><span class="p">(</span><span class="n">exemplar_img</span><span class="p">)</span>
+    <span class="n">min_x</span><span class="p">,</span> <span class="n">max_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:])</span>
+    <span class="n">min_y</span><span class="p">,</span> <span class="n">max_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:])</span>
+    <span class="n">min_z</span><span class="p">,</span> <span class="n">max_z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="p">:]),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">world_corners</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="p">:])</span>
+
+    <span class="c1"># around 70 pt for a 1072-sized window</span>
+    <span class="n">font_size</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">window_size</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">window_size</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="mi">20</span><span class="p">)</span>
+    <span class="c1"># p.add_point_labels(</span>
+    <span class="c1">#     [(min_x + (max_x - min_x) / 2.0, min_y, max_z,), ],</span>
+    <span class="c1">#     [&quot;S&quot;, ],</span>
+    <span class="c1">#     point_size=0, font_size=font_size,</span>
+    <span class="c1">#     show_points=False, fill_shape=False, shape_opacity=0.0,</span>
+    <span class="c1">#     justification_horizontal=&quot;center&quot;, justification_vertical=&quot;top&quot;,</span>
+    <span class="c1"># )</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">add_point_labels</span><span class="p">(</span>
+        <span class="p">[(</span><span class="n">max_x</span><span class="p">,</span> <span class="n">min_y</span><span class="p">,</span> <span class="n">min_z</span> <span class="o">+</span> <span class="p">(</span><span class="n">max_z</span> <span class="o">-</span> <span class="n">min_z</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,),</span> <span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;R&quot;</span><span class="p">,</span> <span class="p">],</span>
+        <span class="n">point_size</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="n">font_size</span><span class="p">,</span>
+        <span class="n">show_points</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fill_shape</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">shape_opacity</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">justification_horizontal</span><span class="o">=</span><span class="s2">&quot;left&quot;</span><span class="p">,</span> <span class="n">justification_vertical</span><span class="o">=</span><span class="s2">&quot;center&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">add_point_labels</span><span class="p">(</span>
+        <span class="p">[(</span><span class="n">min_x</span><span class="p">,</span> <span class="n">min_y</span><span class="p">,</span> <span class="n">min_z</span> <span class="o">+</span> <span class="p">(</span><span class="n">max_z</span> <span class="o">-</span> <span class="n">min_z</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,),</span> <span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;L&quot;</span><span class="p">,</span> <span class="p">],</span>
+        <span class="n">point_size</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="n">font_size</span><span class="p">,</span>
+        <span class="n">show_points</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fill_shape</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">shape_opacity</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">justification_horizontal</span><span class="o">=</span><span class="s2">&quot;right&quot;</span><span class="p">,</span> <span class="n">justification_vertical</span><span class="o">=</span><span class="s2">&quot;center&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Add a clipping plane to the scene.</span>
+    <span class="n">axial_slices_to_clip</span> <span class="o">=</span> <span class="n">find_clipping_threshold</span><span class="p">(</span><span class="n">stare_output_path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">axial_slices_to_clip</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Detected </span><span class="si">{</span><span class="n">axial_slices_to_clip</span><span class="si">}</span><span class="s2"> axial slices to clip. &quot;</span>
+              <span class="sa">f</span><span class="s2">&quot;Adding clipping plane.&quot;</span><span class="p">)</span>
+        <span class="n">clip_mesh</span> <span class="o">=</span> <span class="n">clip_box_mesh</span><span class="p">(</span><span class="n">exemplar_img</span><span class="p">,</span> <span class="n">axial_slices_to_clip</span><span class="p">)</span>
+        <span class="n">_</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span>
+            <span class="n">clip_mesh</span><span class="p">,</span>
+            <span class="n">color</span><span class="o">=</span><span class="n">clip_color</span><span class="p">,</span>
+            <span class="n">opacity</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span>
+            <span class="n">show_scalar_bar</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">show_edges</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">z_mm_per_voxel</span> <span class="o">=</span> <span class="n">exemplar_img</span><span class="o">.</span><span class="n">affine</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">add_point_labels</span><span class="p">(</span>
+            <span class="p">[(</span><span class="n">max_x</span><span class="p">,</span> <span class="n">min_y</span><span class="p">,</span> <span class="n">min_z</span> <span class="o">+</span> <span class="p">((</span><span class="n">axial_slices_to_clip</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="n">z_mm_per_voxel</span><span class="p">),</span> <span class="p">),</span> <span class="p">],</span>
+            <span class="p">[</span><span class="sa">f</span><span class="s2">&quot;clip = </span><span class="si">{</span><span class="n">axial_slices_to_clip</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="p">],</span>
+            <span class="n">point_size</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="n">font_size</span><span class="p">,</span>
+            <span class="n">show_points</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fill_shape</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">shape_opacity</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+            <span class="n">justification_horizontal</span><span class="o">=</span><span class="s2">&quot;left&quot;</span><span class="p">,</span> <span class="n">justification_vertical</span><span class="o">=</span><span class="s2">&quot;bottom&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="c1"># Add a title to the scene.</span>
+    <span class="k">if</span> <span class="n">title</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">add_point_labels</span><span class="p">(</span>
+            <span class="p">[(</span><span class="n">max_x</span><span class="p">,</span> <span class="n">min_y</span><span class="p">,</span> <span class="n">max_z</span><span class="p">,</span> <span class="p">),</span> <span class="p">],</span>
+            <span class="p">[</span><span class="n">title</span><span class="p">,</span> <span class="p">],</span>
+            <span class="n">point_size</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="n">font_size</span><span class="p">,</span>
+            <span class="n">show_points</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fill_shape</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">shape_opacity</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+            <span class="n">justification_horizontal</span><span class="o">=</span><span class="s2">&quot;left&quot;</span><span class="p">,</span> <span class="n">justification_vertical</span><span class="o">=</span><span class="s2">&quot;top&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="c1"># Adjust the camera and save the scene as a png.</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Default Camera Position:&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">camera_position</span><span class="p">)</span>
+    <span class="c1"># Let&#39;s move the camera 2.5 image-depths anterior from the brain,</span>
+    <span class="c1"># along y, and offset it slightly left and above the scene</span>
+    <span class="n">center</span> <span class="o">=</span> <span class="p">((</span><span class="n">min_x</span> <span class="o">+</span> <span class="p">(</span><span class="n">max_x</span> <span class="o">-</span> <span class="n">min_x</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span>
+              <span class="p">(</span><span class="n">min_y</span> <span class="o">+</span> <span class="p">(</span><span class="n">max_y</span> <span class="o">-</span> <span class="n">min_y</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">),</span>
+              <span class="p">(</span><span class="n">min_z</span> <span class="o">+</span> <span class="p">(</span><span class="n">max_z</span> <span class="o">-</span> <span class="n">min_z</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">))</span>
+    <span class="c1"># The distance from the image center to the camera is the hypotenuse,</span>
+    <span class="c1"># and everything else can be calculated from that with trigonometry.</span>
+    <span class="n">raw_hyp</span> <span class="o">=</span> <span class="p">(</span><span class="n">max_y</span> <span class="o">-</span> <span class="n">min_y</span><span class="p">)</span> <span class="o">*</span> <span class="mf">2.5</span>
+    <span class="c1"># The elevation &#39;up in z&#39; reduces the hypotenuse in the xy plane</span>
+    <span class="n">hyp</span> <span class="o">=</span> <span class="n">raw_hyp</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">camera_up_angle</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">180.0</span><span class="p">)</span>
+    <span class="c1"># Angle leftward from the center plane by camera_left_angle degrees.</span>
+    <span class="n">delta_x_in_xy</span> <span class="o">=</span> <span class="n">hyp</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">camera_left_angle</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">180.0</span><span class="p">)</span>
+    <span class="n">camera_x</span> <span class="o">=</span> <span class="n">center</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">delta_x_in_xy</span>
+    <span class="c1"># Angle upward from the center plane by camera_up_angle degrees.</span>
+    <span class="n">delta_y_in_xy</span> <span class="o">=</span> <span class="n">hyp</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">camera_left_angle</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">180.0</span><span class="p">)</span>
+    <span class="n">camera_y</span> <span class="o">=</span> <span class="n">center</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">delta_y_in_xy</span>
+    <span class="n">delta_z</span> <span class="o">=</span> <span class="n">hyp</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">camera_up_angle</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">180.0</span><span class="p">)</span>
+    <span class="n">camera_z</span> <span class="o">=</span> <span class="n">center</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">delta_z</span>
+    <span class="c1"># I stole the 2nd and 3rd rows from prior auto-iso camera positioning</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">camera_position</span> <span class="o">=</span> <span class="p">[(</span><span class="n">camera_x</span><span class="p">,</span> <span class="n">camera_y</span><span class="p">,</span> <span class="n">camera_z</span><span class="p">),</span>
+                         <span class="n">p</span><span class="o">.</span><span class="n">camera_position</span><span class="o">.</span><span class="n">focal_point</span><span class="p">,</span>
+                         <span class="n">p</span><span class="o">.</span><span class="n">camera_position</span><span class="o">.</span><span class="n">viewup</span><span class="p">,</span> <span class="p">]</span>
+
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Modified Camera Position:&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  img center&quot;</span><span class="p">,</span> <span class="n">center</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  hyp&quot;</span><span class="p">,</span> <span class="n">hyp</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  deltas&quot;</span><span class="p">,</span> <span class="n">delta_x_in_xy</span><span class="p">,</span> <span class="n">delta_y_in_xy</span><span class="p">,</span> <span class="n">delta_z</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  up angle&quot;</span><span class="p">,</span> <span class="n">camera_up_angle</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  left angle&quot;</span><span class="p">,</span> <span class="n">camera_left_angle</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  calculated position&quot;</span><span class="p">,</span> <span class="n">camera_x</span><span class="p">,</span> <span class="n">camera_y</span><span class="p">,</span> <span class="n">camera_z</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  p.position&quot;</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">camera_position</span><span class="o">.</span><span class="n">position</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  p.focal_point&quot;</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">camera_position</span><span class="o">.</span><span class="n">focal_point</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  p.viewup&quot;</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">camera_position</span><span class="o">.</span><span class="n">viewup</span><span class="p">)</span>
+
+    <span class="n">p</span><span class="o">.</span><span class="n">show</span><span class="p">(</span><span class="n">auto_close</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">output_file</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">output_file</span> <span class="o">=</span> <span class="p">(</span><span class="n">stare_output_path</span> <span class="o">/</span> <span class="s2">&quot;figures&quot;</span> <span class="o">/</span>
+                <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">stare_output_path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_3d_selected_clusters.png&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">save_image</span><span class="p">:</span>
+        <span class="n">_</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">screenshot</span><span class="p">(</span><span class="n">output_file</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">save_movie</span><span class="p">:</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">open_movie</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">output_file</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;png&quot;</span><span class="p">,</span> <span class="s2">&quot;mp4&quot;</span><span class="p">),</span> <span class="n">quality</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+        <span class="c1"># Swing from camera_left_angle through 0 to neg camera_left_angle.</span>
+        <span class="n">steps</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">camera_left_angle</span> <span class="o">*</span> <span class="mf">2.0</span><span class="p">)</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">write_frame</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">steps</span> <span class="o">*</span> <span class="mi">2</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">steps</span><span class="p">:</span>
+                <span class="n">camera_left_angle</span> <span class="o">-=</span> <span class="mf">1.0</span>
+            <span class="k">elif</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="n">steps</span><span class="p">:</span>
+                <span class="n">camera_left_angle</span> <span class="o">+=</span> <span class="mf">1.0</span>
+            <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  writing frame </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> / </span><span class="si">{</span><span class="n">steps</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">camera_left_angle</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="c1"># Angle leftward from the center plane by camera_left_angle degrees.</span>
+            <span class="n">delta_x_in_xy</span> <span class="o">=</span> <span class="n">hyp</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">camera_left_angle</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">180.0</span><span class="p">)</span>
+            <span class="n">camera_x</span> <span class="o">=</span> <span class="n">center</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">delta_x_in_xy</span>
+            <span class="c1"># Angle upward from the center plane by camera_up_angle degrees.</span>
+            <span class="n">delta_y_in_xy</span> <span class="o">=</span> <span class="n">hyp</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">camera_left_angle</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">180.0</span><span class="p">)</span>
+            <span class="n">camera_y</span> <span class="o">=</span> <span class="n">center</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">delta_y_in_xy</span>
+            <span class="n">p</span><span class="o">.</span><span class="n">camera_position</span> <span class="o">=</span> <span class="p">[(</span><span class="n">camera_x</span><span class="p">,</span> <span class="n">camera_y</span><span class="p">,</span> <span class="n">camera_z</span><span class="p">),</span>
+                                 <span class="n">p</span><span class="o">.</span><span class="n">camera_position</span><span class="o">.</span><span class="n">focal_point</span><span class="p">,</span>
+                                 <span class="n">p</span><span class="o">.</span><span class="n">camera_position</span><span class="o">.</span><span class="n">viewup</span><span class="p">,</span> <span class="p">]</span>
+            <span class="n">p</span><span class="o">.</span><span class="n">write_frame</span><span class="p">()</span>
+
+    <span class="n">p</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">deep_clean</span><span class="p">()</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s1">&#39;output_file&#39;</span><span class="p">:</span> <span class="n">output_file</span> <span class="k">if</span> <span class="n">save_image</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s1">&#39;plotter&#39;</span><span class="p">:</span> <span class="n">p</span><span class="p">,</span>
+        <span class="s1">&#39;step_1_nii_file&#39;</span><span class="p">:</span> <span class="n">step_1_nii_file</span><span class="p">,</span>
+        <span class="s1">&#39;step_2_nii_file&#39;</span><span class="p">:</span> <span class="n">step_2_nii_file</span><span class="p">,</span>
+        <span class="s1">&#39;brain_file&#39;</span><span class="p">:</span> <span class="n">brain_file</span><span class="p">,</span>
+        <span class="s1">&#39;clip&#39;</span><span class="p">:</span> <span class="n">axial_slices_to_clip</span><span class="p">,</span>
+    <span class="p">}</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,27 @@
+stare\_pet.starelib.fitting\_models
+===================================
+
+.. automodule:: stare_pet.starelib.fitting_models
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      decay_model
+      decay_model_1
+      decay_model_2
+      find_curve_fits
+      func2tc_model
+      func2tc_model_opt
+      randomize_stacked_exponential_parameters
+      root_mean_square
+      solve_stttm
+      source_to_target_tissue_model
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      TwoTissueCompartmentModel
+   

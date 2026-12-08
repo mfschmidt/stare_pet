@@ -1,0 +1,234 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Changelog &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=425f82fe"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="prev" title="stare_pet.starelib.vascular_correction" href="_autosummary/stare_pet.starelib.vascular_correction.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Changelog</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/changelog.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="changelog">
+<h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading"></a></h1>
+<p>This software is incomplete and untested,
+not suitable for any use outside of ongoing development,
+with no warranty whatsoever.</p>
+<p>The following versions reflect development progress dates.</p>
+<p>Version 0.11.1, 2025-04-30</p>
+<ul class="simple">
+<li><p>Package everything into an App object</p></li>
+</ul>
+<p>Version 0.10.16, 2025-04-29</p>
+<ul class="simple">
+<li><p>Handle sparsity reduction of step one cluster with proper labels</p></li>
+<li><p>Handle forward and reverse clip/crop/resample of override clusters</p></li>
+<li><p>Plot confetti_score visuals to help debug vertical thresholds</p></li>
+</ul>
+<p>Version 0.10.4, 2024-12-29</p>
+<ul class="simple">
+<li><p>Change neck_noise to “inf_weighted_score”, and make it heavy on bottom slice</p></li>
+</ul>
+<p>Version 0.10.1, 2024-12-20</p>
+<ul class="simple">
+<li><p>Includes a new view_in_fsleyes.sh script for reviewing k-means clusters.</p></li>
+<li><p>Includes a neck noise measure, bottom 12ish slices</p></li>
+<li><p>Includes a sparsity measure</p></li>
+<li><p>Allows for sparsity reduction with –reduce-step-one-sparsity</p></li>
+<li><p>Reports potential alternate clusters in the html report.</p></li>
+<li><p>Allows for stopping STARE after PVC</p></li>
+<li><p>Changed –no-cluster-override option to –ignore-spatial-info</p></li>
+<li><p>Complete restructuring of post-processing of k-means clusters</p></li>
+</ul>
+<p>Version 0.9.5, 2024-08-29</p>
+<ul class="simple">
+<li><p>Introduce principal and independent components as a supplementary debugging
+feature that is not yet included in any STARE algorithms.</p></li>
+</ul>
+<p>Version 0.9.1, 2024-06-05</p>
+<ul class="simple">
+<li><p>Allow shortening timespan to facilitate time stability analyses.</p></li>
+</ul>
+<p>Version 0.8.6, 2024-02-13</p>
+<ul class="simple">
+<li><p>Zero-pad PVC TACs, and corresponding regional TACs and mid-times
+if TAC peaks at t=0.</p></li>
+</ul>
+<p>Version 0.8.5, 2024-02-13</p>
+<ul class="simple">
+<li><p>Only include input volumes if they have a number, avoid ‘mean’ volumes.</p></li>
+</ul>
+<p>Version 0.8.3, 2024-02-04</p>
+<ul class="simple">
+<li><p>Only saves every failed bootstrap curve if –save-failures is on</p></li>
+<li><p>Saves failures in FailureCollection for efficiency</p></li>
+</ul>
+<p>Version 0.8.2, 2024-02-01</p>
+<ul class="simple">
+<li><p>Handles alternate cluster selection, using spatial analyses</p></li>
+<li><p>Allows for resampling an image for k-means clustering</p></li>
+</ul>
+<p>Version 0.7.4, 2023-12-14</p>
+<ul class="simple">
+<li><p>Fixed plotting to handle more or fewer than six regions</p></li>
+</ul>
+<p>Version 0.7.3, 2023-12-13</p>
+<ul class="simple">
+<li><p>Expanded TimeActivityCurve and Centroid objects</p></li>
+<li><p>Allow toggling enhanced cluster selection off</p></li>
+<li><p>Allow writing all cluster masks without –debug</p></li>
+<li><p>Removed warnings, so millions of fit failures are only written in –debug</p></li>
+<li><p>Reworked –debug vs –verbose to be more intuitive and reasonable, I hope</p></li>
+<li><p>Built a table of cluster centroids that’s saved as csv.</p></li>
+<li><p>Added linear slope, intercept, and area under the curve of TACs</p></li>
+</ul>
+<p>Version 0.7.0, 2023-12-11</p>
+<ul class="simple">
+<li><p>Introduced a blob detection algorithm for calculating how concise
+each cluster is.</p></li>
+<li><p>Allow overriding of initial cluster selection if a peak at the next
+time point is higher, and that cluster is more spatially concise.</p></li>
+</ul>
+<p>Version 0.6.7, 2023-08-29</p>
+<ul class="simple">
+<li><p>Aligned loggers so info and debug output should write out correctly.</p></li>
+<li><p>Changed, then changed back, algorithm for selecting peak cluster
+(highest of earliest peaks rather than most frequent earliest peak)</p></li>
+<li><p>Harmonized all hi-res TAC creation from one TimeActivityCurve method</p></li>
+</ul>
+<p>Version 0.5.0, 2023-05-01</p>
+<ul class="simple">
+<li><p>Implemented multiprocessing for bootstrapping parameters</p></li>
+<li><p>Implemented full (but not pretty) html report</p></li>
+<li><p>Implemented proper caching and retrieval of skipped volumes</p></li>
+</ul>
+<p>Version 0.4.0, 2023-03-19</p>
+<ul class="simple">
+<li><p>Implemented multiprocessing for simulated annealing</p></li>
+<li><p>Implemented all relevant data storage inside results object</p></li>
+<li><p>Each module adds information to an html report section.</p></li>
+</ul>
+<p>Version 0.3.0, 2023-01-01</p>
+<ul class="simple">
+<li><p>Implemented simulated annealing</p></li>
+<li><p>Implemented bootstrap model fitting</p></li>
+</ul>
+<p>Version 0.2.0, 2022-10-26</p>
+<ul class="simple">
+<li><p>Implemented through vascular correction</p></li>
+<li><p>Significantly enhanced curve fitting capabilities</p></li>
+<li><p>When loading TACs, keep only the regions specified</p></li>
+<li><p>Did many comparisons with matlab output</p></li>
+</ul>
+<p>Version 0.1.6, 2022-10-10</p>
+<ul class="simple">
+<li><p>Full refactor to make functions more generalist</p></li>
+<li><p>Addition of er176 peripheral code, not yet working</p></li>
+<li><p>Upgrades of dependencies to latest versions</p></li>
+</ul>
+<p>Version 0.1.5, 2022-09-01</p>
+<ul class="simple">
+<li><p>Implemented Vascular Mean TAC curve fitting module</p></li>
+</ul>
+<p>Version 0.1.4, 2022-08-28</p>
+<ul class="simple">
+<li><p>First version with a Docker implementation</p></li>
+<li><p>Implemented Partial Volume Correction module</p></li>
+</ul>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="_autosummary/stare_pet.starelib.vascular_correction.html" class="btn btn-neutral float-left" title="stare_pet.starelib.vascular_correction" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

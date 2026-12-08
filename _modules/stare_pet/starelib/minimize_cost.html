@@ -1,0 +1,454 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.minimize_cost &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.minimize_cost</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for stare_pet.starelib.minimize_cost</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">dual_annealing</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.fitting_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">solve_stttm</span><span class="p">,</span> <span class="n">TwoTissueCompartmentModel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.timeactivitycurve</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimeActivityCurve</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.plotting</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_all_stare_tac_fits</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_cache</span><span class="p">,</span> <span class="n">to_cache</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.mp_queues</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_in_mp_queue</span>
+
+
+<div class="viewcode-block" id="cost_function">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.minimize_cost.html#stare_pet.starelib.minimize_cost.cost_function">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">cost_function</span><span class="p">(</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">src_idx</span><span class="p">,</span> <span class="n">source_tac</span><span class="p">,</span> <span class="n">uniform_tac</span><span class="p">,</span>
+        <span class="n">region_weights</span><span class="p">,</span> <span class="n">weights</span><span class="p">,</span> <span class="n">target_tacs</span><span class="p">,</span> <span class="n">boot_ki_ks_density_peak</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Run the s2ttm model and return a measure for poorness of fit</span>
+
+<span class="sd">        :param np.array x: parameter estimates, in a 1D [regions * ks] array</span>
+<span class="sd">        :param int src_idx: which column of x0 is source, all else target</span>
+<span class="sd">        :param source_tac: Corrected Time Activity Curve for source</span>
+<span class="sd">        :param uniform_tac: Time Activity Curve at uniform hi-res</span>
+<span class="sd">        :param np.array region_weights: Weights to modify each region&#39;s cost</span>
+<span class="sd">        :param np.array weights: Weights relative to each time point&#39;s duration</span>
+<span class="sd">        :param pd.DataFrame target_tacs: Corrected TACs for each region</span>
+<span class="sd">        :param np.array boot_ki_ks_density_peak: Previously calculated kis</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">irf</span><span class="p">,</span> <span class="n">target_tac_fits</span><span class="p">,</span> <span class="n">ki</span><span class="p">,</span> <span class="n">ki_penalty</span><span class="p">,</span> <span class="n">cost</span> <span class="o">=</span> <span class="n">solve_stttm</span><span class="p">(</span>
+            <span class="n">x</span><span class="p">,</span> <span class="n">src_idx</span><span class="p">,</span> <span class="n">source_tac</span><span class="p">,</span> <span class="n">uniform_tac</span><span class="p">,</span> <span class="n">region_weights</span><span class="p">,</span> <span class="n">weights</span><span class="p">,</span>
+            <span class="n">target_tacs</span><span class="p">,</span> <span class="n">boot_ki_ks_density_peak</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="c1"># In the case of an irrecoverable error while solving,</span>
+        <span class="c1"># just return a cost so high that this non-solution can&#39;t possibly be</span>
+        <span class="c1"># selected as legitimate.</span>
+        <span class="c1"># Reasonable solutions have costs below 0.010</span>
+        <span class="k">return</span> <span class="mf">999.0</span>
+
+    <span class="k">return</span> <span class="n">cost</span></div>
+
+
+
+<div class="viewcode-block" id="worker">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.minimize_cost.html#stare_pet.starelib.minimize_cost.worker">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">worker</span><span class="p">(</span><span class="n">arg_tuple</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; the wrapper function designed to be run in parallel pools &quot;&quot;&quot;</span>
+
+    <span class="c1"># Provide a place for the callback to store intermediate annealing data</span>
+    <span class="n">global_annealer_data</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">annealer_callback</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">cur_cost</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot; Monitor annealer progress and decide when to quit.</span>
+
+<span class="sd">            :param x: best parameters so far</span>
+<span class="sd">            :param cur_cost: cost of result from the best parameters so far</span>
+<span class="sd">            :param context: why the callback was called</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">global_annealer_data</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">delta</span> <span class="o">=</span> <span class="n">global_annealer_data</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;cur_cost&#39;</span><span class="p">,</span> <span class="mf">0.000</span><span class="p">)</span> <span class="o">-</span> <span class="n">cur_cost</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">delta</span> <span class="o">=</span> <span class="n">cur_cost</span>
+        <span class="n">data_dict</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;cur_cost&quot;</span><span class="p">:</span> <span class="n">cur_cost</span><span class="p">,</span>
+            <span class="s2">&quot;delta&quot;</span><span class="p">:</span> <span class="n">delta</span><span class="p">,</span>
+            <span class="s2">&quot;context&quot;</span><span class="p">:</span> <span class="n">context</span><span class="p">,</span>
+            <span class="s2">&quot;t&quot;</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+            <span class="n">data_dict</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;x</span><span class="si">{</span><span class="n">_</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">:</span><span class="s2">00d</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">p</span>
+        <span class="n">global_annealer_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data_dict</span><span class="p">)</span>
+
+        <span class="c1"># Return false to continue, true to stop with adequate results</span>
+        <span class="c1"># TODO: Determine a reasonable stopping condition</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="c1"># Workers get a single argument, so we must pack things into a tuple.</span>
+    <span class="c1"># This order must match exactly the order where they&#39;re packed in.</span>
+    <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">sa_bounds</span><span class="p">,</span> <span class="n">src_tac</span><span class="p">,</span> <span class="n">hires_tac</span><span class="p">,</span> <span class="n">region_weights</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">target_tacs</span><span class="p">,</span>
+     <span class="n">ki_peaks</span><span class="p">,</span> <span class="n">max_iter</span><span class="p">,</span> <span class="n">init_temp</span><span class="p">,</span> <span class="n">no_local_search</span><span class="p">,</span> <span class="n">x0</span><span class="p">)</span> <span class="o">=</span> <span class="n">arg_tuple</span>
+
+    <span class="n">worker_start</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    Starting worker for region </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;at </span><span class="si">{</span><span class="n">worker_start</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">&#39;%m/</span><span class="si">%d</span><span class="s1"> %I:%M&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="c1"># Scipy&#39;s dual_annealing function requires that the &#39;cost_function&#39;</span>
+    <span class="c1"># function must accept x as its first argument as a 1D array.</span>
+    <span class="c1"># The bounds must be a (lo, hi) pair for each element of that array.</span>
+    <span class="n">optimization_result</span> <span class="o">=</span> <span class="n">dual_annealing</span><span class="p">(</span>
+        <span class="n">func</span><span class="o">=</span><span class="n">cost_function</span><span class="p">,</span>
+        <span class="n">bounds</span><span class="o">=</span><span class="n">sa_bounds</span><span class="p">,</span>
+        <span class="n">args</span><span class="o">=</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">src_tac</span><span class="p">,</span> <span class="n">hires_tac</span><span class="p">,</span> <span class="n">region_weights</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">target_tacs</span><span class="p">,</span> <span class="n">ki_peaks</span><span class="p">),</span>
+        <span class="n">maxiter</span><span class="o">=</span><span class="n">max_iter</span><span class="p">,</span>  <span class="c1"># matlab uses Inf, we can maybe adjust this later</span>
+        <span class="n">initial_temp</span><span class="o">=</span><span class="n">init_temp</span><span class="p">,</span>  <span class="c1"># matlab default is 100, python default is 5230</span>
+        <span class="n">no_local_search</span><span class="o">=</span><span class="n">no_local_search</span><span class="p">,</span>  <span class="c1"># see stats.stackexchange.com</span>
+        <span class="n">callback</span><span class="o">=</span><span class="n">annealer_callback</span><span class="p">,</span>  <span class="c1"># Monitors and decides when to quit</span>
+        <span class="n">x0</span><span class="o">=</span><span class="n">x0</span><span class="p">,</span>  <span class="c1"># Our suggestion for a starting point</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Each iteration of the annealer solved this, then only used the cost.</span>
+    <span class="c1"># We solve it one more time with final parameters to save full results.</span>
+    <span class="n">irf</span><span class="p">,</span> <span class="n">target_tac_fits</span><span class="p">,</span> <span class="n">ki</span><span class="p">,</span> <span class="n">ki_penalty</span><span class="p">,</span> <span class="n">cost</span> <span class="o">=</span> <span class="n">solve_stttm</span><span class="p">(</span>
+        <span class="n">optimization_result</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">src_tac</span><span class="p">,</span> <span class="n">hires_tac</span><span class="p">,</span>
+        <span class="n">region_weights</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">target_tacs</span><span class="p">,</span> <span class="n">ki_peaks</span>
+    <span class="p">)</span>
+
+    <span class="n">worker_end</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    Finished worker for region </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;at </span><span class="si">{</span><span class="n">worker_end</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">&#39;%m/</span><span class="si">%d</span><span class="s1"> %I:%M&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;after </span><span class="si">{</span><span class="n">worker_end</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">worker_start</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;i&quot;</span><span class="p">:</span> <span class="n">i</span><span class="p">,</span>
+        <span class="s2">&quot;x0&quot;</span><span class="p">:</span> <span class="n">x0</span><span class="p">,</span>
+        <span class="s2">&quot;result&quot;</span><span class="p">:</span> <span class="n">optimization_result</span><span class="p">,</span>
+        <span class="s2">&quot;source_tac&quot;</span><span class="p">:</span> <span class="n">src_tac</span><span class="p">,</span>
+        <span class="s2">&quot;ki_peaks&quot;</span><span class="p">:</span> <span class="n">ki_peaks</span><span class="p">,</span>
+        <span class="s2">&quot;irf&quot;</span><span class="p">:</span> <span class="n">irf</span><span class="p">,</span>
+        <span class="s2">&quot;tgt_tac_fits&quot;</span><span class="p">:</span> <span class="n">target_tac_fits</span><span class="p">,</span>
+        <span class="s2">&quot;ki&quot;</span><span class="p">:</span> <span class="n">ki</span><span class="p">,</span>
+        <span class="s2">&quot;ki_penalty&quot;</span><span class="p">:</span> <span class="n">ki_penalty</span><span class="p">,</span>
+        <span class="s2">&quot;cost&quot;</span><span class="p">:</span> <span class="n">cost</span><span class="p">,</span>
+        <span class="s2">&quot;sa_bounds&quot;</span><span class="p">:</span> <span class="n">sa_bounds</span><span class="p">,</span>
+        <span class="s2">&quot;hires_tac&quot;</span><span class="p">:</span> <span class="n">hires_tac</span><span class="p">,</span>
+        <span class="s2">&quot;region_weights&quot;</span><span class="p">:</span> <span class="n">region_weights</span><span class="p">,</span>
+        <span class="s2">&quot;w&quot;</span><span class="p">:</span> <span class="n">w</span><span class="p">,</span>
+        <span class="s2">&quot;target_tacs&quot;</span><span class="p">:</span> <span class="n">target_tacs</span><span class="p">,</span>
+        <span class="s2">&quot;max_iter&quot;</span><span class="p">:</span> <span class="n">max_iter</span><span class="p">,</span>
+        <span class="s2">&quot;init_temp&quot;</span><span class="p">:</span> <span class="n">init_temp</span><span class="p">,</span>
+        <span class="s2">&quot;no_local_search&quot;</span><span class="p">:</span> <span class="n">no_local_search</span><span class="p">,</span>
+        <span class="s2">&quot;sa_progress&quot;</span><span class="p">:</span> <span class="n">global_annealer_data</span><span class="p">,</span>
+        <span class="s2">&quot;elapsed_time&quot;</span><span class="p">:</span> <span class="n">worker_end</span> <span class="o">-</span> <span class="n">worker_start</span><span class="p">,</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="package_rate_constants">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.minimize_cost.html#stare_pet.starelib.minimize_cost.package_rate_constants">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">package_rate_constants</span><span class="p">(</span><span class="n">annealer_results</span><span class="p">,</span> <span class="n">regions</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Pack rate constants into a simple dataframe &quot;&quot;&quot;</span>
+
+    <span class="n">final_rate_header</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;2&quot;</span><span class="p">,</span> <span class="s2">&quot;3&quot;</span><span class="p">,</span> <span class="s2">&quot;i&quot;</span><span class="p">,</span> <span class="p">]:</span>
+        <span class="c1"># PET nomenclature has capital K for 1, i, lowercase k for 2, 3</span>
+        <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;i&quot;</span><span class="p">,</span> <span class="p">]:</span>
+            <span class="n">letter_k</span> <span class="o">=</span> <span class="s2">&quot;K&quot;</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">letter_k</span> <span class="o">=</span> <span class="s2">&quot;k&quot;</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">region</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">regions</span><span class="p">):</span>
+            <span class="n">final_rate_header</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">letter_k</span><span class="si">}{</span><span class="n">k</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">region</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">final_rate_data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">regions</span><span class="p">),</span> <span class="mi">4</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">regions</span><span class="p">)))</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">region</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">regions</span><span class="p">):</span>
+        <span class="n">final_rate_data</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span>
+            <span class="p">[</span><span class="n">annealer_results</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;result&quot;</span><span class="p">][</span><span class="s2">&quot;x&quot;</span><span class="p">],</span> <span class="n">annealer_results</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;ki&quot;</span><span class="p">],</span> <span class="p">]</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="n">data</span><span class="o">=</span><span class="n">final_rate_data</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">final_rate_header</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="minimize_cost_function">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.minimize_cost.html#stare_pet.starelib.minimize_cost.minimize_cost_function">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">minimize_cost_function</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">x0</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Find parameters for each region in corrected_tacs</span>
+
+<span class="sd">        :param StareResults results: An object containing pipeline data</span>
+<span class="sd">        :param x0: x0 is randomized between bounds, but can be overridden here.</span>
+<span class="sd">        :return: results, with additional data</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Manual configuration</span>
+    <span class="n">no_local_search</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="c1"># If we don&#39;t have a uniform set of timepoints for interpolation,</span>
+    <span class="c1"># don&#39;t bother with the rest of the function; it won&#39;t work.</span>
+    <span class="c1"># It&#39;s far better to check here once rather than every single iteration</span>
+    <span class="c1"># of the source-to-target tissue model (s2ttm).</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">results</span><span class="o">.</span><span class="n">fitted_hires_tac</span><span class="o">.</span><span class="n">has_uniform_time_delta</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Interpolated hi-res TAC does not have uniform&quot;</span>
+                         <span class="s2">&quot;time deltas, and interpolation will not work.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># According to STARE matlab code, we could weight the target TACS by region,</span>
+    <span class="c1"># but no advantage to that approach was found during validation.</span>
+    <span class="c1"># So we will create a weight vector for potential future use, but</span>
+    <span class="c1"># we set its weights to all ones.</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">region_weights</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">region_weights</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="p">)</span>
+    <span class="c1"># Weights by TR have already been calculated</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="o">.</span><span class="n">weights</span><span class="p">()</span>
+
+    <span class="c1"># If x0 was overridden in the function call, we can use it.</span>
+    <span class="k">if</span> <span class="n">x0</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># By default, we expect to generate our own randomized starting params.</span>
+        <span class="n">randomness</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">kde_lower_bounds</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+        <span class="n">bounds_ranges</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">kde_upper_bounds</span> <span class="o">-</span> <span class="n">results</span><span class="o">.</span><span class="n">kde_lower_bounds</span>
+        <span class="n">x0</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">kde_lower_bounds</span> <span class="o">+</span> <span class="n">bounds_ranges</span> <span class="o">*</span> <span class="n">randomness</span>
+
+    <span class="n">sa_bounds</span> <span class="o">=</span> <span class="p">[(</span><span class="n">results</span><span class="o">.</span><span class="n">kde_lower_bounds</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">results</span><span class="o">.</span><span class="n">kde_upper_bounds</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+                 <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">kde_lower_bounds</span><span class="p">))]</span>
+
+    <span class="n">mp_args_list</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">region</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  set up simulated annealing &#39;</span><span class="si">{</span><span class="n">region</span><span class="si">}</span><span class="s2">&#39; at </span><span class="si">{</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="c1"># Separate source and target TACs</span>
+        <span class="n">source_tac</span> <span class="o">=</span> <span class="n">TimeActivityCurve</span><span class="p">(</span>
+            <span class="n">activity</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="p">[</span><span class="n">region</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+            <span class="n">timepoints</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">mid_times</span><span class="p">,</span>
+            <span class="n">source</span><span class="o">=</span><span class="s1">&#39;corrected regional tacs df&#39;</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="n">region</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">target_tacs</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">region</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="s1">&#39;columns&#39;</span><span class="p">)</span>
+        <span class="n">ki_peaks</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">bootstrap_ki_fwhm</span><span class="p">[</span><span class="n">m</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">bootstrap_ki_fwhm</span><span class="p">))</span>
+        <span class="p">]</span>
+
+        <span class="c1"># For multiprocessing, just set up arguments to call later in the pool</span>
+        <span class="n">mp_args_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">(</span>
+                <span class="n">i</span><span class="p">,</span> <span class="n">sa_bounds</span><span class="p">,</span> <span class="n">source_tac</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">fitted_hires_tac</span><span class="p">,</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">region_weights</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">target_tacs</span><span class="p">,</span> <span class="n">ki_peaks</span><span class="p">,</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">annealer_iterations</span><span class="p">,</span> <span class="mi">5230</span><span class="p">,</span> <span class="n">no_local_search</span><span class="p">,</span> <span class="n">x0</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+
+        <span class="c1"># fig, axes = plot_stare_tac_fits(optimization_result)</span>
+        <span class="c1"># fig.savefig(out_path / f&quot;fit_tac_{region.name}_via_sa.png&quot;)</span>
+
+    <span class="n">annealer_results</span> <span class="o">=</span> <span class="n">run_in_mp_queue</span><span class="p">(</span>
+        <span class="n">worker</span><span class="p">,</span> <span class="n">mp_args_list</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">num_cpus</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">logger</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span>
+            <span class="n">mp_args_list</span><span class="p">,</span>
+            <span class="nb">open</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span> <span class="s2">&quot;sa_args_list.pickle&quot;</span><span class="p">,</span> <span class="s2">&quot;wb&quot;</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span>
+            <span class="n">annealer_results</span><span class="p">,</span>
+            <span class="nb">open</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span> <span class="s2">&quot;sa_results.pickle&quot;</span><span class="p">,</span> <span class="s2">&quot;wb&quot;</span><span class="p">)</span>
+        <span class="p">)</span>
+
+    <span class="c1"># Save the rate constants in an accessible csv format.</span>
+    <span class="n">final_rate_df</span> <span class="o">=</span> <span class="n">package_rate_constants</span><span class="p">(</span>
+        <span class="n">annealer_results</span><span class="p">,</span>
+        <span class="n">regions</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">sa_bounds</span><span class="p">,</span> <span class="n">annealer_results</span><span class="p">,</span> <span class="n">final_rate_df</span></div>
+
+
+
+<div class="viewcode-block" id="minimize_parameter_cost">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.minimize_cost.html#stare_pet.starelib.minimize_cost.minimize_parameter_cost">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">minimize_parameter_cost</span><span class="p">(</span><span class="n">results</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Find parameters for each region in corrected_tacs</span>
+
+<span class="sd">        :param StareResults results: An object containing pipeline data</span>
+<span class="sd">        :return: results, with additional data</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">logger</span>
+    <span class="n">rpt_sect</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">report</span><span class="o">.</span><span class="n">begin_section</span><span class="p">(</span><span class="s2">&quot;Simulated Annealing&quot;</span><span class="p">)</span>
+
+    <span class="n">start_time</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Starting </span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2"> simulated annealing &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;at </span><span class="si">{</span><span class="n">start_time</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="n">cache_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-5_minimized_params.pickle&quot;</span>
+    <span class="n">sa_results</span> <span class="o">=</span> <span class="n">from_cache</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">force</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">sa_results</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># pvc_mean_tac is only used for timepoints and weights, NOT activity</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">bootstrap_rate_constants</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Parameter cost minimization has nothing to work &quot;</span>
+                        <span class="s2">&quot;with and is not being run.&quot;</span><span class="p">)</span>
+            <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="s2">&quot;Parameter cost minimization has nothing to work&quot;</span>
+                              <span class="s2">&quot; with and is not being run.&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">sa_results</span> <span class="o">=</span> <span class="n">minimize_cost_function</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+            <span class="n">to_cache</span><span class="p">(</span><span class="n">sa_results</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;  loaded cached step 5 curve fits to save time&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Store annealer results in the global results object</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">annealer_bounds</span> <span class="o">=</span> <span class="n">sa_results</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">annealer_results</span> <span class="o">=</span> <span class="n">sa_results</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">final_rate_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">sa_results</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span>
+            <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-5_results.pickle&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;wb&quot;</span>
+        <span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Finished simulated annealing at </span><span class="si">{}</span><span class="s2">, after </span><span class="si">{}</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+        <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span> <span class="o">-</span> <span class="n">start_time</span>
+    <span class="p">))</span>
+
+    <span class="n">results</span><span class="o">.</span><span class="n">final_rate_df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span>
+        <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_final_stare_all_rate_constants.csv&quot;</span><span class="p">,</span>
+        <span class="n">index</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">)</span>
+    <span class="n">final_rate_mean_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="n">data</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">final_rate_df</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span>
+            <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">))</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
+        <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;K1&quot;</span><span class="p">,</span> <span class="s2">&quot;k2&quot;</span><span class="p">,</span> <span class="s2">&quot;k3&quot;</span><span class="p">,</span> <span class="s2">&quot;Ki&quot;</span><span class="p">],</span>
+        <span class="n">index</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">final_rate_mean_df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span>
+        <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_final_stare_mean_rate_constants.csv&quot;</span><span class="p">,</span>
+        <span class="n">index</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
+
+    <span class="n">caption</span> <span class="o">=</span> <span class="s2">&quot;Final TACs plotted by source region&quot;</span>
+    <span class="n">fig</span> <span class="o">=</span> <span class="n">plot_all_stare_tac_fits</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">mid_times</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">annealer_results</span><span class="p">,</span>
+        <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2"> final TAC fits by source region&quot;</span>
+    <span class="p">)</span>
+    <span class="n">filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-5_final_fits.png&quot;</span>
+    <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">filename</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s1">&#39;tight&#39;</span><span class="p">)</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_figure</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">filename</span><span class="p">,</span> <span class="n">caption</span><span class="p">)</span>
+
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">final_rate_mean_df</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span>
+        <span class="n">float_format</span><span class="o">=</span><span class="k">lambda</span> <span class="n">_</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">_</span><span class="si">:</span><span class="s2">0.4f</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="p">),</span> <span class="n">log</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_link</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span>
+        <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_final_stare_all_rate_constants.csv&quot;</span><span class="p">,</span>
+        <span class="n">text</span><span class="o">=</span><span class="s2">&quot;Table of all source/target rate constants&quot;</span>
+    <span class="p">)</span>
+
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">write_report</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">results</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

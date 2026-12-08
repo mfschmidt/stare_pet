@@ -1,0 +1,205 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STARE &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=425f82fe"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Command Line Options" href="command_line_options.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="#" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="#">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">STARE</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/index.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="stare">
+<h1>STARE<a class="headerlink" href="#stare" title="Link to this heading"></a></h1>
+<p>Source-to-Target Automatic Rotating Estimation (STARE)
+is described in <a class="reference external" href="https://doi.org/10.1016/j.neuroimage.2022.118901">Bartlett et al., 2022</a>.</p>
+<p>This package (<code class="docutils literal notranslate"><span class="pre">stare_pet</span></code>) is a Python implementation of that method,
+version 0.12.8.</p>
+<figure class="align-default" id="id1">
+<a class="reference internal image-reference" href="_images/bartlett_2022_stare_figure1.jpg"><img alt="Figure 1 from Bartlett et al., 2022" src="_images/bartlett_2022_stare_figure1.jpg" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Figure 1 from Bartlett et al., 2022.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<section id="running-with-docker">
+<h2>Running with Docker<a class="headerlink" href="#running-with-docker" title="Link to this heading"></a></h2>
+<p>The easiest way to run stare is to pull the docker container and run it.
+This is recommended because stare has several dependencies that are
+installed into the docker container, but would need to be installed
+separately to run stare in a local python virtualenv.</p>
+<div class="literal-block-wrapper docutils container" id="id2">
+<div class="code-block-caption"><span class="caption-text">executing stare with docker</span><a class="headerlink" href="#id2" title="Link to this code"></a></div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>pull<span class="w"> </span>mfschmidt/stare:latest
+docker<span class="w"> </span>run<span class="w"> </span>-it<span class="w"> </span>--user<span class="w"> </span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span>:<span class="k">$(</span>id<span class="w"> </span>-g<span class="k">)</span><span class="w"> </span>--rm<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>/path/to/rawdata:/in:ro<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>/path/to/derivatives:/out<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>mfschmidt/stare:latest<span class="w"> </span>SUBJECT_ID<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-i<span class="w"> </span>/in<span class="w"> </span>-o<span class="w"> </span>/out<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--ignore-frames<span class="w"> </span><span class="m">8</span><span class="w"> </span>--axial-slices-to-clip<span class="w"> </span><span class="m">6</span><span class="w"> </span>--verbose
+</pre></div>
+</div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">--user</span></code> option
+tells docker to build directories and write files as the user invoking the
+command (by default, docker containers write files as root), making the
+output files easier to edit/move/delete if desired.</p>
+<p>The options above assume you have PET data in <code class="docutils literal notranslate"><span class="pre">/path/to/rawdata/SUBJECT_ID/</span></code>
+and would like to save the results to
+<code class="docutils literal notranslate"><span class="pre">/path/to/derivatives/SUBJECT_ID/</span></code>. Additional options will cause stare
+to ignore the 8th frame and clip off
+the 6 inferior-most slices of each volume before doing vascular clustering.
+Stare always writes verbose output to a log file, but using <code class="docutils literal notranslate"><span class="pre">--verbose</span></code>
+increases the information sent to stdout. If you use <code class="docutils literal notranslate"><span class="pre">--verbose</span> <span class="pre">--verbose</span></code>,
+it will also write out masks for every cluster, even those deemed irrelevant,
+into a <code class="docutils literal notranslate"><span class="pre">debug</span></code> directory so you can look more closely at them.
+These and additional command-line options are documented in
+<a class="reference internal" href="command_line_options.html"><span class="doc">Command Line Options</span></a>.</p>
+<p>The expected layout and file naming of input directories is still undocumented,
+making this software only useful for the developers at this point.</p>
+</section>
+<section id="documentation">
+<h2>Documentation<a class="headerlink" href="#documentation" title="Link to this heading"></a></h2>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="command_line_options.html">Command Line Options</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="command_line_options.html#stare-positional-arguments">Positional Arguments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="command_line_options.html#stare-named-arguments">Named Arguments</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="_autosummary/stare_pet.stare_app.html">stare_pet.stare_app</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.stare_app.html#stare_pet.stare_app.build_argument_parser"><code class="docutils literal notranslate"><span class="pre">build_argument_parser()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.stare_app.html#stare_pet.stare_app.StareApp"><code class="docutils literal notranslate"><span class="pre">StareApp</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.stare_app.html#stare_pet.stare_app.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="_autosummary/stare_pet.starelib.html">stare_pet.starelib</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.boot_anchor.html">stare_pet.starelib.boot_anchor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.centroid.html">stare_pet.starelib.centroid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.centroid_heuristics.html">stare_pet.starelib.centroid_heuristics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.clustering.html">stare_pet.starelib.clustering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.colors.html">stare_pet.starelib.colors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.components.html">stare_pet.starelib.components</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.error.html">stare_pet.starelib.error</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.fit_mean_tac.html">stare_pet.starelib.fit_mean_tac</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.fitting_models.html">stare_pet.starelib.fitting_models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.loader.html">stare_pet.starelib.loader</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.minimize_cost.html">stare_pet.starelib.minimize_cost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.mp_queues.html">stare_pet.starelib.mp_queues</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.partial_volume.html">stare_pet.starelib.partial_volume</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.plotting.html">stare_pet.starelib.plotting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.rendering.html">stare_pet.starelib.rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.report.html">stare_pet.starelib.report</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.results.html">stare_pet.starelib.results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.stare_results.html">stare_pet.starelib.stare_results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.timeactivitycurve.html">stare_pet.starelib.timeactivitycurve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.util.html">stare_pet.starelib.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/stare_pet.starelib.vascular_correction.html">stare_pet.starelib.vascular_correction</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a></li>
+</ul>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="command_line_options.html" class="btn btn-neutral float-right" title="Command Line Options" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

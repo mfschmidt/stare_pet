@@ -1,0 +1,12 @@
+stare\_pet.starelib.stare\_results
+==================================
+
+.. automodule:: stare_pet.starelib.stare_results
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      StareResults
+   

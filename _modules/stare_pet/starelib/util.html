@@ -1,0 +1,1077 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.util &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.util</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for stare_pet.starelib.util</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nibabel</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nib</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nibabel.funcs</span><span class="w"> </span><span class="kn">import</span> <span class="n">concat_images</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nilearn.image</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">gaussian_kde</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nibabel</span><span class="w"> </span><span class="kn">import</span> <span class="n">Nifti1Image</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.metrics.pairwise</span><span class="w"> </span><span class="kn">import</span> <span class="n">cosine_similarity</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nilearn.image</span><span class="w"> </span><span class="kn">import</span> <span class="n">coord_transform</span>
+
+
+<div class="viewcode-block" id="StareVolume">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.StareVolume">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">StareVolume</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Wrap a Nifti1Image with additional metadata needed for STARE &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nifti</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">frame</span><span class="p">,</span> <span class="n">usable</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nifti</span> <span class="o">=</span> <span class="n">nifti</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">path</span> <span class="o">=</span> <span class="n">path</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">=</span> <span class="n">filename</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">prefix</span> <span class="o">=</span> <span class="n">prefix</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">frame</span> <span class="o">=</span> <span class="n">frame</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">usable</span> <span class="o">=</span> <span class="n">usable</span>
+
+<div class="viewcode-block" id="StareVolume.save_nifti">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.StareVolume.save_nifti">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_nifti</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">nib</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nifti</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">path</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="StareVolume.set_affine">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.StareVolume.set_affine">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_affine</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">new_affine</span><span class="p">):</span>
+        <span class="n">new_img</span> <span class="o">=</span> <span class="n">Nifti1Image</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nifti</span><span class="o">.</span><span class="n">dataobj</span><span class="p">,</span> <span class="n">new_affine</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nifti</span> <span class="o">=</span> <span class="n">new_img</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="flatten_4d_to_2d">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.flatten_4d_to_2d">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">flatten_4d_to_2d</span><span class="p">(</span><span class="n">a4d</span><span class="p">,</span> <span class="n">zxy</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Flatten the first 3 dimensions of a 4d image into a 2D matrix</span>
+
+<span class="sd">        :param ndarray a4d: The 4d ndarray to flatten</span>
+<span class="sd">        :param bool zxy: Flatten in z, x, y order</span>
+<span class="sd">        :returns ndarray: The 2d flattened ndarray</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># For continuity, this pattern matches the original matlab code.</span>
+    <span class="c1"># It is very likely that a one-line numpy flatten argument will do</span>
+    <span class="c1"># something comparable with less effort, but that remains to</span>
+    <span class="c1"># be tested.</span>
+    <span class="n">new_shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">a4d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">a4d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">a4d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">a4d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">zxy</span><span class="p">:</span>
+        <span class="n">a2d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">new_shape</span><span class="p">)</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">a4d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]):</span>
+            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">a4d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+                <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">a4d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                    <span class="n">a2d</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">a4d</span><span class="p">[</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="p">:]</span>
+                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">a2d</span> <span class="o">=</span> <span class="n">a4d</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">new_shape</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">a2d</span></div>
+
+
+
+<div class="viewcode-block" id="unflatten_2d_to_4d">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.unflatten_2d_to_4d">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">unflatten_2d_to_4d</span><span class="p">(</span><span class="n">a2d</span><span class="p">,</span> <span class="n">new_shape</span><span class="p">,</span> <span class="n">zxy</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Unflatten a 2d array of voxel-based timeseries to 4d image</span>
+
+<span class="sd">        :param ndarray a2d: The 2d ndarray of timeseries</span>
+<span class="sd">        :param tuple new_shape: The new shape for the timeseries</span>
+<span class="sd">        :param bool zxy: Unflatten in z, x, y order</span>
+<span class="sd">        :returns ndarray: The 4d image</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># This un-flattening matches the flattening above to</span>
+    <span class="c1"># reverse what was done before. If one function is</span>
+    <span class="c1"># changed, the other should be changed to match.</span>
+    <span class="k">if</span> <span class="n">zxy</span><span class="p">:</span>
+        <span class="n">img4d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">new_shape</span><span class="p">)</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">new_shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]):</span>
+            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">new_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+                <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">new_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                    <span class="n">img4d</span><span class="p">[</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">a2d</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:]</span>
+                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">img4d</span> <span class="o">=</span> <span class="n">a2d</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">new_shape</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">img4d</span></div>
+
+
+
+<div class="viewcode-block" id="reshape_labels_to_3d">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.reshape_labels_to_3d">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">reshape_labels_to_3d</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">new_shape</span><span class="p">,</span> <span class="n">zxy</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Unflatten an array of labels to 3d image</span>
+
+<span class="sd">        :param numpy.array labels: The array of integer labels</span>
+<span class="sd">        :param tuple new_shape: The new shape for the volume</span>
+<span class="sd">        :param bool zxy: Unflatten in z, x, y order</span>
+<span class="sd">        :returns ArrayLike: The 4d image</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># This un-flattening matches the flattening above to</span>
+    <span class="c1"># reverse what was done before. If one function is</span>
+    <span class="c1"># changed, the other should be changed to match.</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">new_shape</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="n">new_shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">new_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">new_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">new_shape</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">new_shape</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;New shape must be at least 3 dimensional&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">zxy</span><span class="p">:</span>
+        <span class="n">img4d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">new_shape</span><span class="p">)</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">new_shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]):</span>
+            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">new_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+                <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">new_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                    <span class="n">img4d</span><span class="p">[</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">d</span><span class="p">]</span> <span class="o">=</span> <span class="n">labels</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">img4d</span> <span class="o">=</span> <span class="n">labels</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">new_shape</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">img4d</span></div>
+
+
+
+<div class="viewcode-block" id="combine_volumes_into_4d">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.combine_volumes_into_4d">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">combine_volumes_into_4d</span><span class="p">(</span><span class="n">volumes</span><span class="p">,</span> <span class="n">output_file</span><span class="p">,</span> <span class="n">alerts</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; From a list of 3D volumes, build a 4D image.</span>
+
+<span class="sd">    :param list volumes: A list of Image tuples describing volumes</span>
+<span class="sd">    :param output_file: The path to save the 4D file</span>
+<span class="sd">    :param alerts: If not None, a list for passing back alerts</span>
+<span class="sd">    :param logging.Logger logger: A logger for output</span>
+
+<span class="sd">    :return: The 4D Nifti1Image object</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span>
+
+    <span class="n">output_file</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_file</span><span class="p">)</span>
+
+    <span class="c1"># Collect all the 3d image data into a single 4d structure.</span>
+    <span class="c1"># First, make sure the volumes are all aligned.</span>
+    <span class="c1"># Numpy&#39;s np.unique doesn&#39;t work for arrays, so we have to roll our own.</span>
+    <span class="n">affine_values</span><span class="p">,</span> <span class="n">affine_counts</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">vi</span><span class="p">,</span> <span class="n">vol</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">volumes</span><span class="p">):</span>
+        <span class="n">affine_found</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">for</span> <span class="n">ai</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">affine_values</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">vol</span><span class="o">.</span><span class="n">nifti</span><span class="o">.</span><span class="n">affine</span><span class="p">):</span>
+                <span class="n">affine_counts</span><span class="p">[</span><span class="n">ai</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">affine_found</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">affine_found</span><span class="p">:</span>
+            <span class="n">affine_values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vol</span><span class="o">.</span><span class="n">nifti</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span>
+            <span class="n">affine_counts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">affine_counts</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">warn_fxn</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">warning</span> <span class="k">if</span> <span class="n">alerts</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">alerts</span><span class="o">.</span><span class="n">append</span>
+        <span class="n">warn_fxn</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Mismatched affines, potentially misaligned data!&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">affine_counts</span><span class="p">)):</span>
+            <span class="n">warn_fxn</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">affine_counts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2"> volumes with affine:&quot;</span><span class="p">)</span>
+            <span class="n">warn_fxn</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">affine_values</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span>
+        <span class="k">for</span> <span class="n">vol</span> <span class="ow">in</span> <span class="n">volumes</span><span class="p">:</span>
+            <span class="n">vol</span><span class="o">.</span><span class="n">set_affine</span><span class="p">(</span><span class="n">affine_values</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">affine_counts</span><span class="p">)])</span>
+    <span class="n">combined_image</span> <span class="o">=</span> <span class="n">concat_images</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">v</span><span class="o">.</span><span class="n">nifti</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">volumes</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">frame</span><span class="p">))]</span>
+    <span class="p">)</span>
+
+    <span class="n">nib</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">combined_image</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_file</span><span class="p">))</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;WROTE </span><span class="si">{</span><span class="n">output_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">combined_image</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">) &quot;</span>
+                 <span class="sa">f</span><span class="s2">&quot;to </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">output_file</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">combined_image</span></div>
+
+
+
+<div class="viewcode-block" id="explode_4d_into_volumes">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.explode_4d_into_volumes">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">explode_4d_into_volumes</span><span class="p">(</span>
+        <span class="n">image</span><span class="p">,</span> <span class="n">out_path</span><span class="p">,</span> <span class="n">name_template</span><span class="p">,</span>
+        <span class="n">ignored_volumes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Save individual 3d volumes from 4d image.</span>
+
+<span class="sd">    :param image: 4d nifti image</span>
+<span class="sd">    :param out_path: path to save separate volumes</span>
+<span class="sd">    :param name_template: format string for naming volume files</span>
+<span class="sd">    :param list ignored_volumes: a list of volumes to pass over and not use</span>
+<span class="sd">    :param logger: logger object for writing information</span>
+<span class="sd">    :return: list of individual volumes</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">ignored_volumes</span> <span class="o">=</span> <span class="p">[]</span> <span class="k">if</span> <span class="n">ignored_volumes</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">ignored_volumes</span>
+    <span class="n">volumes</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">write_volumes</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">existing_images</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">out_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">&quot;*.nii.gz&quot;</span><span class="p">))</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">existing_images</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">image</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">3</span><span class="p">]:</span>
+        <span class="n">write_volumes</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="n">logger</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">existing_images</span><span class="p">)</span><span class="si">}</span><span class="s2"> volumes in </span><span class="si">{</span><span class="n">out_path</span><span class="si">}</span><span class="s2">, &quot;</span>
+                        <span class="s2">&quot;not overwriting.&quot;</span><span class="p">)</span>
+    <span class="c1"># Whether we write or not, still split and keep in memory.</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">nifti_vol</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span>
+        <span class="n">image</span><span class="o">.</span><span class="n">slicer</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="n">t</span><span class="p">]</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+    <span class="p">]):</span>
+        <span class="n">vol</span> <span class="o">=</span> <span class="n">StareVolume</span><span class="p">(</span>
+            <span class="n">nifti</span><span class="o">=</span><span class="n">nifti_vol</span><span class="p">,</span>
+            <span class="n">path</span><span class="o">=</span><span class="n">out_path</span><span class="p">,</span>
+            <span class="n">filename</span><span class="o">=</span><span class="n">name_template</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">),</span>
+            <span class="n">prefix</span><span class="o">=</span><span class="s2">&quot;orig&quot;</span><span class="p">,</span>
+            <span class="n">frame</span><span class="o">=</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+            <span class="n">usable</span><span class="o">=</span><span class="p">((</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ignored_volumes</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">write_volumes</span><span class="p">:</span>
+            <span class="n">vol</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">vol</span><span class="o">.</span><span class="n">save_nifti</span><span class="p">()</span>
+        <span class="n">volumes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">vol</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">volumes</span></div>
+
+
+
+<div class="viewcode-block" id="characterize_mid_times">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.characterize_mid_times">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">characterize_mid_times</span><span class="p">(</span><span class="n">mid_times</span><span class="p">,</span> <span class="n">missing_mid_times</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">beginning</span><span class="o">=</span><span class="mf">0.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; From an array of timing mid-points, return durations and end points.</span>
+
+<span class="sd">        We are typically provided a list of mid-times representing the time</span>
+<span class="sd">        of each PET acquisition. But PET volumes are acquired with</span>
+<span class="sd">        different amounts of time between each one, so the TAC is not</span>
+<span class="sd">        sampled linearly. We can use those mid-times to also</span>
+<span class="sd">        calculate how much time span each volume represents when the</span>
+<span class="sd">        scans are spaced differently. This function calculates those data</span>
+<span class="sd">        and returns a pandas dataframe containing them for each point</span>
+<span class="sd">        in time.</span>
+
+<span class="sd">        :param Iterable mid_times: A list or array of timing midpoints.</span>
+<span class="sd">        :param Iterable missing_mid_times: left out timing midpoints.</span>
+<span class="sd">        :param float beginning: Assumed 0.0, when the first mid-time started</span>
+
+<span class="sd">        :return pandas.DataFrame: data about each time point in mid_times</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Finalize the complete mid_times vector</span>
+    <span class="k">if</span> <span class="n">missing_mid_times</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">all_times</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">mid_times</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">all_times</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span>
+            <span class="n">mid_times</span><span class="p">,</span> <span class="n">missing_mid_times</span><span class="p">,</span>
+        <span class="p">])))</span>
+
+    <span class="c1"># Loop over mid_times, filling in start, end, and duration for each.</span>
+    <span class="n">start_times</span> <span class="o">=</span> <span class="p">[</span><span class="n">beginning</span><span class="p">,</span> <span class="p">]</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">all_times</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">last_t</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">last_t</span> <span class="o">=</span> <span class="n">all_times</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">all_times</span><span class="p">)</span> <span class="o">-</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="n">next_t</span> <span class="o">=</span> <span class="mf">999999999.9</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">next_t</span> <span class="o">=</span> <span class="n">all_times</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="n">duration</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">([</span><span class="n">t</span> <span class="o">-</span> <span class="n">last_t</span><span class="p">,</span> <span class="n">next_t</span> <span class="o">-</span> <span class="n">t</span><span class="p">,</span> <span class="p">])</span>
+        <span class="c1"># end_time = start_times[-1] + duration</span>
+        <span class="n">start_time</span> <span class="o">=</span> <span class="n">t</span> <span class="o">-</span> <span class="p">(</span><span class="n">duration</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
+        <span class="n">end_time</span> <span class="o">=</span> <span class="n">t</span> <span class="o">+</span> <span class="p">(</span><span class="n">duration</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;t_start&quot;</span><span class="p">:</span> <span class="n">start_time</span><span class="p">,</span>
+            <span class="s2">&quot;t_mid&quot;</span><span class="p">:</span> <span class="n">t</span><span class="p">,</span>
+            <span class="s2">&quot;t_end&quot;</span><span class="p">:</span> <span class="n">end_time</span><span class="p">,</span>
+            <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="n">duration</span><span class="p">,</span>
+            <span class="s2">&quot;used&quot;</span><span class="p">:</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">mid_times</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+        <span class="n">start_times</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
+
+    <span class="c1"># An alternative way to calculate &#39;t_end&#39; values uses scipy.signals:</span>
+    <span class="c1"># end_time_frame = lfilter([2, ], [1, 1, ], mid_times)</span>
+    <span class="c1"># but even though I watch it return identical values,</span>
+    <span class="c1"># I don&#39;t understand how it works, so I wrote it out here</span>
+    <span class="c1"># explicitly instead. I guess I need to learn more signal processing.</span>
+    <span class="c1"># I&#39;ve also noticed that for cases with a missing frame, the linear</span>
+    <span class="c1"># filter can produce oscillating results (that still work OK), and a</span>
+    <span class="c1"># manual method that doesn&#39;t min the differences can create negative</span>
+    <span class="c1"># durations (that don&#39;t work at all).</span>
+
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="image_in_millicuries">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.image_in_millicuries">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">image_in_millicuries</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">units</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Return an image in millicuries from existing units.</span>
+
+<span class="sd">        :param Nifti1Image image: The current image</span>
+<span class="sd">        :param str units: The current image&#39;s units</span>
+<span class="sd">        :param logging.logger logger: A stream to output a warning</span>
+<span class="sd">        :returns nib.nifti2.Nifti2Image: An image in mCi</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logger</span>
+
+    <span class="c1"># If they already are in millicuries, good,</span>
+    <span class="c1"># but other units get converted here.</span>
+    <span class="c1"># &quot;Bq/mL&quot; in ds004513 autosampler json, &quot;Units: Bq/mL, InjectedRadioactivityUnits: MBq&quot; in pet.json</span>
+    <span class="k">if</span> <span class="n">units</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">&quot;mci&quot;</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;PET image is already in mCi.&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">image</span>
+    <span class="k">elif</span> <span class="n">units</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">&quot;mbq&quot;</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;PET image in MBq being converted to mCi (/37).&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">nilearn</span><span class="o">.</span><span class="n">image</span><span class="o">.</span><span class="n">math_img</span><span class="p">(</span><span class="s1">&#39;a / 37&#39;</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="n">image</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">units</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">&quot;kbq&quot;</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;PET image in kBq being converted to mCi (/37,000).&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">nilearn</span><span class="o">.</span><span class="n">image</span><span class="o">.</span><span class="n">math_img</span><span class="p">(</span><span class="s1">&#39;a / 37000&#39;</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="n">image</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">units</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">&quot;bq&quot;</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;PET image in Bq being converted to mCi (/37,000,000).&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">nilearn</span><span class="o">.</span><span class="n">image</span><span class="o">.</span><span class="n">math_img</span><span class="p">(</span><span class="s1">&#39;a / 37000000&#39;</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="n">image</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">warning_message</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;PET image is in </span><span class="si">{</span><span class="n">units</span><span class="si">}</span><span class="s2"> units, which I don&#39;t understand. &quot;</span>
+            <span class="s2">&quot;Assuming the default, &#39;mCi&#39;. Please use  &quot;</span>
+            <span class="s2">&quot;&#39;--pet-units [mCi, mBq, kBq, Bq]&#39; (case-insensitive) &quot;</span>
+            <span class="s2">&quot;to specify different units.&quot;</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">warning_message</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">image</span></div>
+
+
+
+<div class="viewcode-block" id="get_kde_fwhm_points">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.get_kde_fwhm_points">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_kde_fwhm_points</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">stat</span><span class="o">=</span><span class="s1">&#39;count&#39;</span><span class="p">,</span> <span class="n">num_bootstraps</span><span class="o">=</span><span class="mi">1000</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; From a collection of values, return fwhm and peak x,y &quot;&quot;&quot;</span>
+
+    <span class="c1"># Estimate the density curve</span>
+    <span class="n">kde</span> <span class="o">=</span> <span class="n">gaussian_kde</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+
+    <span class="c1"># Create x and y values based on that curve at specified resolution</span>
+    <span class="n">kde_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="n">num</span><span class="o">=</span><span class="n">num_bootstraps</span><span class="p">)</span>
+    <span class="n">kde_y</span> <span class="o">=</span> <span class="n">kde</span><span class="p">(</span><span class="n">kde_x</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">stat</span> <span class="o">==</span> <span class="s1">&#39;probability&#39;</span><span class="p">:</span>
+        <span class="n">kde_y</span> <span class="o">=</span> <span class="p">(</span><span class="n">num_bootstraps</span> <span class="o">*</span> <span class="n">kde_y</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">kde_y</span><span class="p">)</span> <span class="o">*</span> <span class="mi">100</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">stat</span> <span class="o">!=</span> <span class="s1">&#39;count&#39;</span><span class="p">:</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;In get_kde_fwhm_points, stat &#39;</span><span class="si">{</span><span class="n">stat</span><span class="si">}</span><span class="s2">&#39; &quot;</span>
+                      <span class="s2">&quot;is not supported. Defaulting to &#39;count&#39;.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Figure out where three critical points are</span>
+    <span class="n">max_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">kde_y</span><span class="p">)</span>
+    <span class="n">max_y_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">kde_y</span><span class="p">)</span>
+    <span class="n">xs_over_half_max</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
+        <span class="n">val</span> <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">kde_x</span><span class="p">)</span> <span class="k">if</span> <span class="n">kde_y</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">max_y</span> <span class="o">/</span> <span class="mf">2.0</span>
+    <span class="p">])</span>
+
+    <span class="c1"># Store the full-width-half-max values, and the peak with its index</span>
+    <span class="n">xy_trio</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
+        <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">xs_over_half_max</span><span class="p">),</span> <span class="n">max_y</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="p">],</span>
+        <span class="p">[</span><span class="n">kde_x</span><span class="p">[</span><span class="n">max_y_idx</span><span class="p">],</span> <span class="n">max_y</span><span class="p">,</span> <span class="p">],</span>
+        <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">xs_over_half_max</span><span class="p">),</span> <span class="n">max_y</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="p">]</span>
+    <span class="p">])</span>
+
+    <span class="k">return</span> <span class="n">xy_trio</span><span class="p">,</span> <span class="n">kde_x</span><span class="p">,</span> <span class="n">kde_y</span></div>
+
+
+
+<div class="viewcode-block" id="from_cache">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.from_cache">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">from_cache</span><span class="p">(</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Look for cached data, return it if available.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">thing</span><span class="p">,</span> <span class="n">cache_file</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+
+    <span class="k">if</span> <span class="n">cache_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cache_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">cache_file</span> <span class="o">=</span> <span class="n">cache_path</span> <span class="o">/</span> <span class="n">filename</span>
+    <span class="k">if</span> <span class="n">cache_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cache_file</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">force</span><span class="p">:</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">cache_file</span><span class="p">,</span> <span class="s2">&quot;rb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">thing</span> <span class="o">=</span> <span class="n">pickle</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">thing</span></div>
+
+
+
+<div class="viewcode-block" id="to_cache">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.to_cache">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">to_cache</span><span class="p">(</span><span class="n">thing</span><span class="p">,</span> <span class="n">cache_path</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
+    <span class="n">cache_file</span> <span class="o">=</span> <span class="n">cache_path</span> <span class="o">/</span> <span class="n">filename</span>
+    <span class="k">with</span> <span class="n">cache_file</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;wb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">thing</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="get_cluster_blobs">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.get_cluster_blobs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_cluster_blobs</span><span class="p">(</span><span class="n">array_3d</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_gap</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Find connected blobs in array_3d&quot;&quot;&quot;</span>
+
+    <span class="n">_voxels_in_mask</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">_blobs</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">voxels_added_by_scan</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">voxels_added_recursively</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_voxel</span><span class="p">(</span><span class="n">loc</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;for any voxel, find which blob it&#39;s in, then add it to the list&quot;&quot;&quot;</span>
+        <span class="k">nonlocal</span> <span class="n">voxels_added_recursively</span>
+
+        <span class="k">if</span> <span class="n">loc</span> <span class="ow">in</span> <span class="n">_blobs</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;false alarm&quot;</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="c1"># First pass through the searchlight, are we near an existing blob?</span>
+        <span class="c1"># If a nearby mask member is labeled, adopt this label</span>
+        <span class="n">still_looking</span><span class="p">,</span> <span class="n">current_blob_id</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">None</span>
+        <span class="k">for</span> <span class="n">_x</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">loc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">max_gap</span><span class="p">,</span> <span class="n">loc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">max_gap</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">_y</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">loc</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">max_gap</span><span class="p">,</span> <span class="n">loc</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">max_gap</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">_z</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">loc</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">max_gap</span><span class="p">,</span> <span class="n">loc</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">max_gap</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+                    <span class="k">if</span> <span class="p">(</span>
+                            <span class="n">still_looking</span>
+                            <span class="ow">and</span> <span class="p">((</span><span class="n">_x</span><span class="p">,</span> <span class="n">_y</span><span class="p">,</span> <span class="n">_z</span><span class="p">)</span> <span class="ow">in</span> <span class="n">_blobs</span><span class="p">)</span>
+                            <span class="ow">and</span> <span class="p">(</span><span class="n">_x</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+                            <span class="ow">and</span> <span class="p">(</span><span class="n">_x</span> <span class="o">&lt;</span> <span class="n">array_3d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+                            <span class="ow">and</span> <span class="p">(</span><span class="n">_y</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+                            <span class="ow">and</span> <span class="p">(</span><span class="n">_y</span> <span class="o">&lt;</span> <span class="n">array_3d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+                            <span class="ow">and</span> <span class="p">(</span><span class="n">_z</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+                            <span class="ow">and</span> <span class="p">(</span><span class="n">_z</span> <span class="o">&lt;</span> <span class="n">array_3d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+                    <span class="p">):</span>
+                        <span class="n">current_blob_id</span> <span class="o">=</span> <span class="n">_blobs</span><span class="p">[(</span><span class="n">_x</span><span class="p">,</span> <span class="n">_y</span><span class="p">,</span> <span class="n">_z</span><span class="p">)]</span>
+                        <span class="c1"># We know our blob; we can stop cycling through</span>
+                        <span class="n">still_looking</span> <span class="o">=</span> <span class="kc">False</span>
+
+        <span class="k">if</span> <span class="n">still_looking</span><span class="p">:</span>
+            <span class="c1"># No neighbors are yet recorded; this is a new blob</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">_blobs</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">max_blob</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">max_blob</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">([</span><span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">_blobs</span><span class="o">.</span><span class="n">items</span><span class="p">()])</span>
+            <span class="n">current_blob_id</span> <span class="o">=</span> <span class="n">max_blob</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="c1"># if verbose:</span>
+            <span class="c1">#     print(f&quot; new blob, #{current_blob_id}&quot;)</span>
+
+        <span class="c1"># label the voxel we&#39;ve been asked to add</span>
+        <span class="n">_blobs</span><span class="p">[</span><span class="n">loc</span><span class="p">]</span> <span class="o">=</span> <span class="n">current_blob_id</span>
+
+        <span class="c1"># Second pass, label all in-mask voxels</span>
+        <span class="k">for</span> <span class="n">_x</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">loc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">max_gap</span><span class="p">,</span> <span class="n">loc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">max_gap</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">_y</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">loc</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">max_gap</span><span class="p">,</span> <span class="n">loc</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">max_gap</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">_z</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">loc</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">max_gap</span><span class="p">,</span> <span class="n">loc</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">max_gap</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="p">(</span>
+                                <span class="p">((</span><span class="n">_x</span><span class="p">,</span> <span class="n">_y</span><span class="p">,</span> <span class="n">_z</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_blobs</span><span class="p">)</span>
+                                <span class="ow">and</span> <span class="p">(</span><span class="n">array_3d</span><span class="p">[</span><span class="n">_x</span><span class="p">,</span> <span class="n">_y</span><span class="p">,</span> <span class="n">_z</span><span class="p">]</span> <span class="o">==</span> <span class="n">label</span><span class="p">)</span>
+                                <span class="ow">and</span> <span class="p">(</span><span class="n">_x</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+                                <span class="ow">and</span> <span class="p">(</span><span class="n">_x</span> <span class="o">&lt;</span> <span class="n">array_3d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+                                <span class="ow">and</span> <span class="p">(</span><span class="n">_y</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+                                <span class="ow">and</span> <span class="p">(</span><span class="n">_y</span> <span class="o">&lt;</span> <span class="n">array_3d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+                                <span class="ow">and</span> <span class="p">(</span><span class="n">_z</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+                                <span class="ow">and</span> <span class="p">(</span><span class="n">_z</span> <span class="o">&lt;</span> <span class="n">array_3d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+                        <span class="p">):</span>
+                            <span class="c1"># _blobs[(_x, _y, _z)] = current_blob_id</span>
+                            <span class="c1"># This voxel is in the mask, but not yet labeled</span>
+                            <span class="c1"># expand outward, seeking more voxels within-blob</span>
+                            <span class="n">voxels_added_recursively</span> <span class="o">+=</span> <span class="mi">1</span>
+                            <span class="n">add_voxel</span><span class="p">((</span><span class="n">_x</span><span class="p">,</span> <span class="n">_y</span><span class="p">,</span> <span class="n">_z</span><span class="p">))</span>
+                    <span class="k">except</span> <span class="ne">IndexError</span><span class="p">:</span>
+                        <span class="c1"># No problem, we&#39;re searching beyond the array</span>
+                        <span class="c1"># boundaries and don&#39;t need to look here anyway</span>
+                        <span class="n">voxels_added_recursively</span> <span class="o">-=</span> <span class="mi">1</span>
+                        <span class="k">pass</span>
+                    <span class="k">except</span> <span class="ne">RecursionError</span><span class="p">:</span>
+                        <span class="c1"># We got pretty deep following this voxel&#39;s trail.</span>
+                        <span class="c1"># Pick it up on the next one.</span>
+                        <span class="n">voxels_added_recursively</span> <span class="o">-=</span> <span class="mi">1</span>
+                        <span class="k">pass</span>
+        <span class="k">return</span>  <span class="c1"># from add_voxel, not get_cluster_blobs</span>
+
+    <span class="c1"># Run through every voxel, adding it to the list if it&#39;s in the mask</span>
+    <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">array_3d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+        <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">array_3d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+            <span class="k">for</span> <span class="n">z</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">array_3d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]):</span>
+                <span class="k">if</span> <span class="n">array_3d</span><span class="p">[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">]</span> <span class="o">==</span> <span class="n">label</span><span class="p">:</span>
+                    <span class="n">_voxels_in_mask</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">))</span>
+
+    <span class="c1"># Run through only in-mask voxels, adding them to a numbered blob.</span>
+    <span class="c1"># print(f&quot;Label {label} has {len(_voxels_in_mask):,} voxels.&quot;)</span>
+    <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="n">_voxels_in_mask</span><span class="p">:</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_blobs</span><span class="p">:</span>
+            <span class="n">voxels_added_by_scan</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="c1"># if verbose:</span>
+            <span class="c1">#     print(f&quot;Adding {voxels_added_by_scan}. ({x}, {y}, {z})&quot;)</span>
+            <span class="n">add_voxel</span><span class="p">((</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">))</span>
+
+    <span class="c1"># All in-mask voxels have been added,</span>
+    <span class="c1"># now organize them into a DataFrame for easy analyses</span>
+    <span class="n">_labels</span><span class="p">,</span> <span class="n">_counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">array_3d</span><span class="p">,</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">count_message</span> <span class="o">=</span> <span class="s2">&quot;; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="sa">f</span><span class="s2">&quot;#</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">_labels</span><span class="p">[</span><span class="n">i</span><span class="p">])</span><span class="si">}</span><span class="s2"> has </span><span class="si">{</span><span class="n">_counts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">_labels</span><span class="p">))])</span>
+    <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">_blobs</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="si">}</span><span class="s2"> blobs for label </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">: [</span><span class="si">{</span><span class="n">count_message</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">_blobs</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>  <span class="sa">f</span><span class="s2">&quot;nothing to store (#</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">); bailing out&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">list</span><span class="p">(),</span> <span class="nb">list</span><span class="p">()</span>
+
+    <span class="n">blob_data</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">&quot;blob&quot;</span><span class="p">:</span> <span class="n">blob</span><span class="p">,</span>
+                <span class="s2">&quot;gap&quot;</span><span class="p">:</span> <span class="n">max_gap</span><span class="p">,</span>
+                <span class="s2">&quot;x&quot;</span><span class="p">:</span> <span class="n">locus</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+                <span class="s2">&quot;y&quot;</span><span class="p">:</span> <span class="n">locus</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+                <span class="s2">&quot;z&quot;</span><span class="p">:</span> <span class="n">locus</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span>
+            <span class="p">}</span>
+            <span class="k">for</span> <span class="n">locus</span><span class="p">,</span> <span class="n">blob</span> <span class="ow">in</span> <span class="n">_blobs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">blob_ids</span><span class="p">,</span> <span class="n">voxel_counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">blob_data</span><span class="p">[</span><span class="s2">&quot;blob&quot;</span><span class="p">],</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">messages</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">):</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;Label </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">blob_ids</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> blobs &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;with </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">voxel_counts</span><span class="p">)</span><span class="si">:</span><span class="s2">0,.1f</span><span class="si">}</span><span class="s2"> voxels each&quot;</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">messages</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">):</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;  found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">blob_data</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> voxels, grouped them into &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">blob_data</span><span class="p">[</span><span class="s1">&#39;blob&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">())</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> blobs &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;with max gap of </span><span class="si">{</span><span class="n">max_gap</span><span class="si">}</span><span class="s2">.&quot;</span>
+        <span class="p">)</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">voxels_added_by_scan</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> voxels were added while scanning, &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">voxels_added_recursively</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> were added recursively.&quot;</span>
+        <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">blob_data</span><span class="p">,</span> <span class="n">blob_ids</span><span class="p">,</span> <span class="n">voxel_counts</span></div>
+
+
+
+<div class="viewcode-block" id="dice_coef">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.dice_coef">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">dice_coef</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Calculate one scalar Dice&#39;s coefficient for two binary vectors. &quot;&quot;&quot;</span>
+
+    <span class="n">intersection</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">y_true</span> <span class="o">*</span> <span class="n">y_pred</span><span class="p">)</span>
+    <span class="n">denominator</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">y_pred</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">denominator</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+        <span class="c1"># Comparing two all-zero vectors would be an odd choice, but handle it.</span>
+        <span class="k">return</span> <span class="mf">1.0</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">intersection</span> <span class="o">/</span> <span class="n">denominator</span></div>
+
+
+
+<div class="viewcode-block" id="dice_similarity">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.dice_similarity">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">dice_similarity</span><span class="p">(</span><span class="n">mat_a</span><span class="p">,</span> <span class="n">mat_b</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Calculate Dice&#39;s coefficients across each row of each matrix. &quot;&quot;&quot;</span>
+
+    <span class="n">dice_mat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">mat_a</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">mat_b</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+    <span class="k">for</span> <span class="n">row_a</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">mat_a</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+        <span class="k">for</span> <span class="n">row_b</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">mat_b</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="n">dice_mat</span><span class="p">[</span><span class="n">row_a</span><span class="p">,</span> <span class="n">row_b</span><span class="p">]</span> <span class="o">=</span> <span class="n">dice_coef</span><span class="p">(</span>
+                <span class="n">mat_b</span><span class="p">[</span><span class="n">row_b</span><span class="p">,</span> <span class="p">:],</span> <span class="n">mat_a</span><span class="p">[</span><span class="n">row_a</span><span class="p">,</span> <span class="p">:]</span>
+            <span class="p">)</span>
+            <span class="c1"># dice_mat[row_b, row_a] = dice_mat[row_a, row_b]</span>
+    <span class="k">return</span> <span class="n">dice_mat</span></div>
+
+
+
+<div class="viewcode-block" id="cos_sim_coef">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.cos_sim_coef">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">cos_sim_coef</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">cosine_similarity</span><span class="p">(</span>
+        <span class="n">y_true</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">y_pred</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="p">)[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="mask_matrix">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.mask_matrix">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">mask_matrix</span><span class="p">(</span><span class="n">labels</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Build a binary vector mask for each label in labels,</span>
+<span class="sd">        then stack them into a matrix.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">mask_vectors</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">labels</span><span class="p">)):</span>
+        <span class="n">mask_vectors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">labels</span> <span class="o">==</span> <span class="n">label</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">mask_vectors</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="get_mask_file">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.get_mask_file">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_mask_file</span><span class="p">(</span><span class="n">result_path</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="s2">&quot;unknown&quot;</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; From a STARE run path, find the best vascular cluster. &quot;&quot;&quot;</span>
+
+    <span class="n">candidates</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  searching &#39;</span><span class="si">{</span><span class="n">result_path</span><span class="si">}</span><span class="s2">&#39;...&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">platform</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;matlab&quot;</span><span class="p">):</span>
+        <span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span><span class="n">_p</span> <span class="k">for</span> <span class="n">_p</span> <span class="ow">in</span> <span class="n">result_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;anchoring/figs-masks/Step</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">_*clusters_Vasc_only_mask-ind*.nii&quot;</span>
+        <span class="p">)</span> <span class="k">if</span> <span class="s2">&quot;ORIGINAL&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">_p</span><span class="p">)]</span>
+    <span class="k">elif</span> <span class="n">platform</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;python&quot;</span><span class="p">):</span>
+        <span class="n">candidates</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">result_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;masks/cluster_step-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">_best_mask.nii.gz&quot;</span>
+        <span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;ERROR: directory neither matlab nor python.&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  found mask at &#39;</span><span class="si">{</span><span class="n">candidates</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">candidates</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;WARNING: Multiple masks available!&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  found mask at &#39;</span><span class="si">{</span><span class="n">candidates</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">candidates</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;ERROR: No masks found in &#39;</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">result_path</span><span class="p">)</span><span class="si">}</span><span class="s2">&#39;!&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="get_mask">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.get_mask">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_mask</span><span class="p">(</span><span class="n">mask_path</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Read the &#39;mask_path&#39; file and return its contents &quot;&quot;&quot;</span>
+
+    <span class="n">img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="o">.</span><span class="n">from_filename</span><span class="p">(</span><span class="n">mask_path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  loaded </span><span class="si">{</span><span class="n">img</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">-shaped array from &#39;</span><span class="si">{</span><span class="n">mask_path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39;.&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">img</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">())</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span></div>
+
+
+
+<span class="sd">&quot;&quot;&quot; Look through the python outputs, load each averaged PET file, and each</span>
+<span class="sd">    &#39;best&#39; mask, and Gjertrud&#39;s best mask for the same subject. Stack them</span>
+<span class="sd">    all up on the same plot and save it for review. &quot;&quot;&quot;</span>
+
+
+<div class="viewcode-block" id="alternate_selected">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.alternate_selected">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">alternate_selected</span><span class="p">(</span><span class="n">stare_output_path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Find the log file, extract override lines, return override info. &quot;&quot;&quot;</span>
+    <span class="n">pat</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="sa">r</span><span class="s2">&quot;centroid ([0-9]+)/([0-9]+): peak=([0-9.]+) @ t=([0-9]+)/([0-9]+), &quot;</span>
+        <span class="sa">r</span><span class="s2">&quot;([0-9]+) blobs w/~([0-9.]+) voxels&quot;</span>
+    <span class="p">)</span>
+    <span class="n">pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="s1">&#39;alternate.*&#39;</span> <span class="o">+</span> <span class="n">pat</span> <span class="o">+</span> <span class="sa">r</span><span class="s2">&quot;.*&quot;</span> <span class="o">+</span> <span class="n">pat</span><span class="p">)</span>
+    <span class="n">alternates</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">log_path</span> <span class="ow">in</span> <span class="n">stare_output_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">&quot;stare*.log&quot;</span><span class="p">):</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">log_path</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+                <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">match</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span> <span class="o">==</span> <span class="s1">&#39;4&#39;</span><span class="p">:</span>
+                        <span class="n">clust_step</span> <span class="o">=</span> <span class="mi">2</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">clust_step</span> <span class="o">=</span> <span class="mi">1</span>
+                    <span class="n">alternates</span><span class="p">[</span><span class="n">clust_step</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                        <span class="s1">&#39;str&#39;</span><span class="p">:</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)[</span><span class="mi">12</span><span class="p">:],</span>
+                        <span class="s1">&#39;orig&#39;</span><span class="p">:</span> <span class="p">{</span>
+                            <span class="s1">&#39;str&#39;</span><span class="p">:</span> <span class="n">match</span><span class="o">.</span><span class="n">string</span><span class="p">[</span>
+                                       <span class="k">match</span><span class="o">.</span><span class="n">regs</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]:</span><span class="n">match</span><span class="o">.</span><span class="n">regs</span><span class="p">[</span><span class="mi">7</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">11</span>
+                                   <span class="p">],</span>
+                            <span class="s1">&#39;label&#39;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)),</span>
+                            <span class="s1">&#39;k&#39;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)),</span>
+                            <span class="s1">&#39;peak&#39;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">3</span><span class="p">)),</span>
+                            <span class="s1">&#39;t&#39;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">4</span><span class="p">)),</span>
+                            <span class="s1">&#39;t_len&#39;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">5</span><span class="p">)),</span>
+                            <span class="s1">&#39;blobs&#39;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">6</span><span class="p">)),</span>
+                            <span class="s1">&#39;vox_per_blob&#39;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">7</span><span class="p">)),</span>
+                        <span class="p">},</span>
+                        <span class="s1">&#39;final&#39;</span><span class="p">:</span> <span class="p">{</span>
+                            <span class="s1">&#39;str&#39;</span><span class="p">:</span> <span class="n">match</span><span class="o">.</span><span class="n">string</span><span class="p">[</span>
+                                       <span class="k">match</span><span class="o">.</span><span class="n">regs</span><span class="p">[</span><span class="mi">8</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mi">9</span><span class="p">:</span><span class="n">match</span><span class="o">.</span><span class="n">regs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+                                   <span class="p">],</span>
+                            <span class="s1">&#39;label&#39;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">8</span><span class="p">)),</span>
+                            <span class="s1">&#39;k&#39;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">9</span><span class="p">)),</span>
+                            <span class="s1">&#39;peak&#39;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">10</span><span class="p">)),</span>
+                            <span class="s1">&#39;t&#39;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">11</span><span class="p">)),</span>
+                            <span class="s1">&#39;t_len&#39;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">12</span><span class="p">)),</span>
+                            <span class="s1">&#39;blobs&#39;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">13</span><span class="p">)),</span>
+                            <span class="s1">&#39;vox_per_blob&#39;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">14</span><span class="p">)),</span>
+                        <span class="p">},</span>
+                    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">alternates</span></div>
+
+
+
+<div class="viewcode-block" id="collapse_slices_3d">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.collapse_slices_3d">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">collapse_slices_3d</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">along</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; With array data, average &#39;by&#39; slices at a time over the &#39;along&#39; axis.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">assert</span> <span class="n">data</span><span class="o">.</span><span class="n">ndim</span> <span class="o">&gt;=</span> <span class="n">along</span>
+    <span class="k">assert</span> <span class="n">along</span> <span class="o">&lt;</span> <span class="n">data</span><span class="o">.</span><span class="n">ndim</span><span class="p">,</span> \
+        <span class="sa">f</span><span class="s2">&quot;&#39;along&#39; is </span><span class="si">{</span><span class="n">along</span><span class="si">}</span><span class="s2">, but data only have </span><span class="si">{</span><span class="n">data</span><span class="o">.</span><span class="n">ndim</span><span class="si">}</span><span class="s2"> axes.&quot;</span>
+
+    <span class="c1"># New array for storing collapsed data</span>
+    <span class="n">new_dim</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="n">along</span><span class="p">]</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">))</span>
+    <span class="n">_shape</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="n">along</span><span class="p">],</span> <span class="n">new_dim</span><span class="p">,</span> <span class="o">*</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="n">along</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:])</span>
+    <span class="n">_data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">_shape</span><span class="p">)</span>
+    <span class="c1"># print(f&quot;reshaping data from {data.shape} to {_shape}&quot;)</span>
+
+    <span class="c1"># Collapse data, one slice at-a-time</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">new_dim</span><span class="p">):</span>
+        <span class="c1"># set range of z values to average, without going outside the array.</span>
+        <span class="n">i_beg</span> <span class="o">=</span> <span class="n">i</span> <span class="o">*</span> <span class="n">by</span>
+        <span class="n">i_end</span> <span class="o">=</span> <span class="n">i_beg</span> <span class="o">+</span> <span class="n">by</span>
+        <span class="k">if</span> <span class="n">i_end</span> <span class="o">&gt;</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="n">along</span><span class="p">]:</span>
+            <span class="n">i_end</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="n">along</span><span class="p">]</span>
+
+        <span class="c1"># Collapse &#39;by&#39; slices of data</span>
+        <span class="n">_slice</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">along</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">_slice</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">i_beg</span><span class="p">:</span><span class="n">i_end</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:],</span> <span class="n">axis</span><span class="o">=</span><span class="n">along</span><span class="p">)</span>
+            <span class="n">_data</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">_slice</span>
+        <span class="k">elif</span> <span class="n">along</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">_slice</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">data</span><span class="p">[:,</span> <span class="n">i_beg</span><span class="p">:</span><span class="n">i_end</span><span class="p">,</span> <span class="p">:],</span> <span class="n">axis</span><span class="o">=</span><span class="n">along</span><span class="p">)</span>
+            <span class="n">_data</span><span class="p">[:,</span> <span class="n">i</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">_slice</span>
+        <span class="k">elif</span> <span class="n">along</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="n">_slice</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">data</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">i_beg</span><span class="p">:</span><span class="n">i_end</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="n">along</span><span class="p">)</span>
+            <span class="n">_data</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">_slice</span>
+        <span class="c1"># print(f&quot;  {i}: {&#39;None&#39; if _slice is None else _slice.shape}&quot;)</span>
+
+    <span class="k">return</span> <span class="n">_data</span></div>
+
+
+
+<div class="viewcode-block" id="collapse_array_3d">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.collapse_array_3d">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">collapse_array_3d</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; With array data, average &#39;by&#39; slices at a time over all dimensions.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">_data</span> <span class="o">=</span> <span class="n">collapse_slices_3d</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="n">by</span><span class="p">,</span> <span class="n">along</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">_data</span> <span class="o">=</span> <span class="n">collapse_slices_3d</span><span class="p">(</span><span class="n">_data</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="n">by</span><span class="p">,</span> <span class="n">along</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">_data</span> <span class="o">=</span> <span class="n">collapse_slices_3d</span><span class="p">(</span><span class="n">_data</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="n">by</span><span class="p">,</span> <span class="n">along</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_data</span></div>
+
+
+
+<div class="viewcode-block" id="stat_str">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.stat_str">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">stat_str</span><span class="p">(</span><span class="n">a</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Build a descriptive string about the values in the array provided.</span>
+
+<span class="sd">        :param np.array a: Any numeric array to be summarized</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">_mu</span><span class="p">,</span> <span class="n">_sd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+    <span class="n">_lo</span><span class="p">,</span> <span class="n">_hi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+    <span class="n">lo_95</span> <span class="o">=</span> <span class="n">_mu</span> <span class="o">-</span> <span class="n">_sd</span> <span class="o">-</span> <span class="n">_sd</span>
+    <span class="n">hi_95</span> <span class="o">=</span> <span class="n">_mu</span> <span class="o">+</span> <span class="n">_sd</span> <span class="o">+</span> <span class="n">_sd</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;mean </span><span class="si">{</span><span class="n">_mu</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2"> +/- sd </span><span class="si">{</span><span class="n">_sd</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2">, &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;95% [</span><span class="si">{</span><span class="n">lo_95</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">hi_95</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2">] &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;range [</span><span class="si">{</span><span class="n">_lo</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">_hi</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2">]&quot;</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="get_s_i_axis">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.get_s_i_axis">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_s_i_axis</span><span class="p">(</span><span class="n">img_shape</span><span class="p">,</span> <span class="n">img_affine</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; For an image with the given shape and affine, which axis is inf-sup?</span>
+
+<span class="sd">        If the third of three axes is the inferior-superior axis, or S+,</span>
+<span class="sd">        get_s_i_axis will return (2, 1). If it&#39;s superior-inferior, or S-,</span>
+<span class="sd">        it will return (2, -1). Other orderings are also available.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Calculate the world extents</span>
+    <span class="n">x0</span><span class="p">,</span> <span class="n">y0</span><span class="p">,</span> <span class="n">z0</span> <span class="o">=</span> <span class="n">coord_transform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">img_affine</span><span class="p">)</span>
+    <span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">z1</span> <span class="o">=</span> <span class="n">coord_transform</span><span class="p">(</span>
+        <span class="n">img_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">img_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">img_shape</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">img_affine</span>
+    <span class="p">)</span>
+    <span class="n">min_z</span><span class="p">,</span> <span class="n">max_z</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">z0</span><span class="p">,</span> <span class="n">z1</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">z0</span><span class="p">,</span> <span class="n">z1</span><span class="p">)</span>
+
+    <span class="n">img_center_ijk</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
+        <span class="nb">int</span><span class="p">(</span><span class="n">img_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span><span class="p">),</span>
+        <span class="nb">int</span><span class="p">(</span><span class="n">img_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span><span class="p">),</span>
+        <span class="nb">int</span><span class="p">(</span><span class="n">img_shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="p">])</span>
+    <span class="k">for</span> <span class="n">ax</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="n">ijk</span> <span class="o">=</span> <span class="n">img_center_ijk</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">ijk</span><span class="p">[</span><span class="n">ax</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">world_coords</span> <span class="o">=</span> <span class="n">coord_transform</span><span class="p">(</span><span class="n">ijk</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ijk</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">ijk</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">img_affine</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">world_coords</span><span class="p">[</span><span class="n">ax</span><span class="p">]</span> <span class="o">==</span> <span class="n">min_z</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">ax</span><span class="p">,</span> <span class="mi">1</span>
+        <span class="k">elif</span> <span class="n">world_coords</span><span class="p">[</span><span class="n">ax</span><span class="p">]</span> <span class="o">==</span> <span class="n">max_z</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">ax</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span></div>
+
+
+
+<div class="viewcode-block" id="get_s_i_density">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.get_s_i_density">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_s_i_density</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+
+<span class="sd">    :return:</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># All centroids were from the same image; which axis points inferiorly?</span>
+    <span class="n">ax</span><span class="p">,</span> <span class="n">direction</span> <span class="o">=</span> <span class="n">get_s_i_axis</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="mi">3</span><span class="p">],</span> <span class="n">image</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span>
+
+    <span class="c1"># If mask is not provided, calculate density of original image</span>
+    <span class="k">if</span> <span class="n">mask</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span>
+
+    <span class="c1"># Collapse axes of the centroid to determine how heavily a single</span>
+    <span class="c1"># slice is represented by this cluster mask in each dimension</span>
+    <span class="c1"># Figure out the density of voxels in each slice, inf to sup</span>
+    <span class="k">if</span> <span class="n">ax</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="c1"># feature_name = &#39;k_density&#39;</span>
+        <span class="n">density</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">ax</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="c1"># feature_name = &#39;j_density&#39;</span>
+        <span class="n">density</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>  <span class="c1"># ax == 0</span>
+        <span class="c1"># feature_name = &#39;i_density&#39;</span>
+        <span class="n">density</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">density</span></div>
+
+
+
+<div class="viewcode-block" id="write_fsl_script">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.util.html#stare_pet.starelib.util.write_fsl_script">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_fsl_script</span><span class="p">(</span>
+        <span class="n">stare_output_path</span><span class="p">,</span>
+        <span class="n">script_file_name</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Write a fsleyes script to view a background and provided image.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">errors</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+
+    <span class="c1"># Fine a background image</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">background_image_path</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">stare_output_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">&quot;*orig_mean.nii.gz&quot;</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">except</span> <span class="ne">IndexError</span><span class="p">:</span>
+        <span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No background image found in </span><span class="si">{</span><span class="n">stare_output_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">background_image_path</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="c1"># Find selected step one and step two clusters</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">step_one_mask_path</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">stare_output_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span>
+            <span class="s2">&quot;clusters/cluster_step-1_best_mask.nii.gz&quot;</span>
+        <span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">except</span> <span class="ne">IndexError</span><span class="p">:</span>
+        <span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No step 1 mask image found in </span><span class="si">{</span><span class="n">stare_output_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">step_one_mask_path</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">step_two_mask_path</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">stare_output_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span>
+            <span class="s2">&quot;clusters/cluster_step-2_best_mask.nii.gz&quot;</span>
+        <span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">except</span> <span class="ne">IndexError</span><span class="p">:</span>
+        <span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No step 2 mask image found in </span><span class="si">{</span><span class="n">stare_output_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">step_two_mask_path</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="c1"># Are there any debug masks to put into the viewer?</span>
+    <span class="n">debug_masks</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">stare_output_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span>
+        <span class="s2">&quot;debug/masks/vascular/cluster_*_mask.nii.gz&quot;</span>
+    <span class="p">))</span>
+    <span class="n">metadata_files</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">stare_output_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span>
+        <span class="s2">&quot;debug/sub-*_vasc_clust_step-1_metadata.csv&quot;</span>
+    <span class="p">))</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">metadata_files</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">metadata</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">metadata_files</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">earliest_peak</span> <span class="o">=</span> <span class="n">metadata</span><span class="p">[</span><span class="s1">&#39;peak_index&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">earliest_peak</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">metadata</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="c1"># Write a script to open images in fsleyes</span>
+    <span class="n">script_file</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">stare_output_path</span><span class="p">)</span> <span class="o">/</span> <span class="n">script_file_name</span><span class="p">)</span>
+    <span class="k">with</span> <span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="n">script_file</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">):</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;#!/bin/bash</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;# Execute fsleyes with all relevant images loaded</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">background_image_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;echo </span><span class="se">\&quot;</span><span class="s2">No background image found in </span><span class="si">{</span><span class="n">stare_output_path</span><span class="si">}</span><span class="se">\n\&quot;</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">step_one_mask_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;echo </span><span class="se">\&quot;</span><span class="s2">No step 1 mask image found in </span><span class="si">{</span><span class="n">stare_output_path</span><span class="si">}</span><span class="se">\n\&quot;</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">step_two_mask_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;echo </span><span class="se">\&quot;</span><span class="s2">No step 2 mask image found in </span><span class="si">{</span><span class="n">stare_output_path</span><span class="si">}</span><span class="se">\n\&quot;</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;fsleyes </span><span class="se">\\\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">background_image_path</span><span class="p">:</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\&quot;</span><span class="s2">./</span><span class="si">{</span><span class="n">background_image_path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="se">\&quot;</span><span class="s2"> </span><span class="se">\\\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  --name </span><span class="se">\&quot;</span><span class="s2">Average PET</span><span class="se">\&quot;</span><span class="s2"> --overlayType volume </span><span class="se">\\\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">other_vasc_lines</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">best_in_k_lines</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">mask_file</span> <span class="ow">in</span> <span class="n">debug_masks</span><span class="p">:</span>
+            <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span>
+                <span class="sa">r</span><span class="s2">&quot;_k-([0-9][0-9])_label-([0-9][0-9])_&quot;</span><span class="p">,</span>
+                <span class="n">mask_file</span><span class="o">.</span><span class="n">name</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">match</span><span class="p">:</span>
+                <span class="n">k</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+                <span class="n">label</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">metadata</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="n">row_mask</span> <span class="o">=</span> <span class="p">(</span><span class="n">metadata</span><span class="p">[</span><span class="s1">&#39;k&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="n">k</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">metadata</span><span class="p">[</span><span class="s1">&#39;label&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="n">label</span><span class="p">)</span>
+                <span class="c1"># print(f&quot;{np.sum(metadata[&#39;k&#39;] == k)} rows with k={k:02d}&quot;)</span>
+                <span class="c1"># print(f&quot;{np.sum(metadata[&#39;label&#39;] == label)} rows &quot;</span>
+                <span class="c1">#       f&quot;with label={label:02d}&quot;)</span>
+                <span class="c1"># print(f&quot;Cluster {label:02d}/{k:02d} has &quot;</span>
+                <span class="c1">#       f&quot;{np.sum(row_mask)} metadata rows&quot;)</span>
+                <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">row_mask</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="n">metadata</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">row_mask</span><span class="p">,</span> <span class="s1">&#39;peak_index&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">earliest_peak</span> <span class="o">+</span> <span class="mi">3</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">metadata</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">row_mask</span><span class="p">,</span> <span class="s1">&#39;feature_likely_vascular&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+                    <span class="k">continue</span>
+                <span class="n">disabled_str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+                <span class="n">cluster_name</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;Step 1 K=</span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2"> label=</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2"> &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;peak </span><span class="si">{</span><span class="n">metadata</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">row_mask</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;peak_value&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2"> &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;@t=</span><span class="si">{</span><span class="n">metadata</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">row_mask</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;peak_index&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">metadata</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">row_mask</span><span class="p">,</span> <span class="s1">&#39;best_overall&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+                    <span class="n">cluster_name</span> <span class="o">+=</span> <span class="s2">&quot; (best)&quot;</span>
+                    <span class="n">rgb_str</span> <span class="o">=</span> <span class="s2">&quot;0.1 0.9 0.1&quot;</span>
+                    <span class="n">list_for_mask</span> <span class="o">=</span> <span class="n">best_in_k_lines</span>
+                <span class="k">elif</span> <span class="n">metadata</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">row_mask</span><span class="p">,</span> <span class="s1">&#39;best_in_k&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+                    <span class="n">cluster_name</span> <span class="o">+=</span> <span class="s2">&quot; (best in k)&quot;</span>
+                    <span class="n">rgb_str</span> <span class="o">=</span> <span class="s2">&quot;0.2 0.8 0.2&quot;</span>
+                    <span class="n">list_for_mask</span> <span class="o">=</span> <span class="n">best_in_k_lines</span>
+                    <span class="n">disabled_str</span> <span class="o">=</span> <span class="s2">&quot; --disabled&quot;</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">rgb_str</span> <span class="o">=</span> <span class="s2">&quot;0.1 0.5 0.9&quot;</span>
+                    <span class="n">list_for_mask</span> <span class="o">=</span> <span class="n">other_vasc_lines</span>
+                    <span class="n">disabled_str</span> <span class="o">=</span> <span class="s2">&quot; --disabled&quot;</span>
+                <span class="k">if</span> <span class="n">list_for_mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">list_for_mask</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">&quot;</span><span class="se">\&quot;</span><span class="s2">./debug/masks/vascular/</span><span class="si">{</span><span class="n">mask_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="se">\&quot;</span><span class="s2"> </span><span class="se">\\\n</span><span class="s2">&quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;  --name </span><span class="se">\&quot;</span><span class="si">{</span><span class="n">cluster_name</span><span class="si">}</span><span class="se">\&quot;</span><span class="s2"> --overlayType mask </span><span class="se">\\\n</span><span class="s2">&quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;  --maskColour </span><span class="si">{</span><span class="n">rgb_str</span><span class="si">}</span><span class="s2"> --alpha 30 </span><span class="si">{</span><span class="n">disabled_str</span><span class="si">}</span><span class="s2"> </span><span class="se">\\\n</span><span class="s2">&quot;</span>
+                    <span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">other_vasc_lines</span><span class="p">:</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">best_in_k_lines</span><span class="p">:</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">step_one_mask_path</span><span class="p">:</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\&quot;</span><span class="s2">./clusters/</span><span class="si">{</span><span class="n">step_one_mask_path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="se">\&quot;</span><span class="s2"> </span><span class="se">\\\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  --name </span><span class="se">\&quot;</span><span class="s2">Selected Step 1 Cluster</span><span class="se">\&quot;</span><span class="s2"> --overlayType mask </span><span class="se">\\\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  --maskColour 1.0 1.0 0.0 --alpha 50 </span><span class="se">\\\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">step_two_mask_path</span><span class="p">:</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\&quot;</span><span class="s2">./clusters/</span><span class="si">{</span><span class="n">step_two_mask_path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="se">\&quot;</span><span class="s2"> </span><span class="se">\\\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  --name </span><span class="se">\&quot;</span><span class="s2">Selected Step 2 Cluster</span><span class="se">\&quot;</span><span class="s2"> --overlayType mask </span><span class="se">\\\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  --maskColour 1.0 0.0 0.0 --alpha 50 </span><span class="se">\\\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># to terminate the \\ above</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;#   --worldLoc x y z or --voxelLoc x y z</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;# Notes:</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;# If fsleyes is older than version 1.10.2 (January, 2024),</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;# transparency will not be applied to the masks.</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;# See https://fsl.fmrib.ox.ac.uk/fsl/docs/#/install/index/ to update.</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="n">os</span><span class="o">.</span><span class="n">chmod</span><span class="p">(</span><span class="n">script_file</span><span class="p">,</span> <span class="mo">0o755</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">script_file</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

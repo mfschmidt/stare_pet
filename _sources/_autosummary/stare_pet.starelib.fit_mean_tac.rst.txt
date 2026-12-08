@@ -1,0 +1,15 @@
+stare\_pet.starelib.fit\_mean\_tac
+==================================
+
+.. automodule:: stare_pet.starelib.fit_mean_tac
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      fit_vascular_mean_tac
+      html_equation_from_fit
+      interpolate_full_tac
+      select_best_fit
+   

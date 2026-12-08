@@ -1,0 +1,12 @@
+stare\_pet.starelib.timeactivitycurve
+=====================================
+
+.. automodule:: stare_pet.starelib.timeactivitycurve
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      TimeActivityCurve
+   

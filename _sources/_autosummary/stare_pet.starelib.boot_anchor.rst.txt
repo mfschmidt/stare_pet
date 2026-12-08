@@ -1,0 +1,23 @@
+stare\_pet.starelib.boot\_anchor
+================================
+
+.. automodule:: stare_pet.starelib.boot_anchor
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      boot_anchor
+      bootstrap_worker
+      find_2tc_bounds
+      fit_curve_to_exponential
+      fit_curve_to_regional_tacs
+      fit_curves_mp
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      CurveGenerator
+   

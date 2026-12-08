@@ -1,0 +1,741 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.boot_anchor &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.boot_anchor</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for stare_pet.starelib.boot_anchor</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.interpolate</span><span class="w"> </span><span class="kn">import</span> <span class="n">pchip_interpolate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">least_squares</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">gaussian_kde</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_kde_fwhm_points</span><span class="p">,</span> <span class="n">from_cache</span><span class="p">,</span> <span class="n">to_cache</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.fitting_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">decay_model</span><span class="p">,</span> <span class="n">find_curve_fits</span><span class="p">,</span> <span class="n">func2tc_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.plotting</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_regional_densities</span><span class="p">,</span> <span class="n">plot_bootstrap_curves</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.mp_queues</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_in_mp_queue</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.error</span><span class="w"> </span><span class="kn">import</span> <span class="n">failure_codes</span><span class="p">,</span> <span class="n">Failure</span><span class="p">,</span> <span class="n">FailureCollection</span>
+
+
+<div class="viewcode-block" id="CurveGenerator">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.boot_anchor.html#stare_pet.starelib.boot_anchor.CurveGenerator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CurveGenerator</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; An object that generates random curves</span>
+
+<span class="sd">        Instantiate the object, then call object.new() any time you want</span>
+<span class="sd">        a new curve based on the mean, sd, and distribution you used to</span>
+<span class="sd">        initialize it.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mean</span><span class="p">,</span> <span class="n">sd</span><span class="p">,</span> <span class="n">distribution</span><span class="o">=</span><span class="s1">&#39;uniform&#39;</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">999</span><span class="p">):</span>
+        <span class="k">assert</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">mean</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">sd</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mean</span> <span class="o">=</span> <span class="n">mean</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sd</span> <span class="o">=</span> <span class="n">sd</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_distribution</span> <span class="o">=</span> <span class="n">distribution</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_distribution</span> <span class="o">==</span> <span class="s1">&#39;normal&#39;</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">randomizer</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span><span class="o">.</span><span class="n">normal</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Default to uniform</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">randomizer</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span><span class="o">.</span><span class="n">random</span>
+
+<div class="viewcode-block" id="CurveGenerator.new">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.boot_anchor.html#stare_pet.starelib.boot_anchor.CurveGenerator.new">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">new</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># IDEA: More realistic, also, would be to restrict how far</span>
+        <span class="c1">#       a given point @t can be from the previous point @t-1.</span>
+        <span class="n">random_noise</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">randomizer</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_mean</span><span class="p">))</span> <span class="o">-</span> <span class="mf">0.5</span><span class="p">)</span>
+        <span class="n">scaled_deviation</span> <span class="o">=</span> <span class="n">random_noise</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sd</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mean</span> <span class="o">+</span> <span class="n">scaled_deviation</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="fit_curve_to_exponential">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.boot_anchor.html#stare_pet.starelib.boot_anchor.fit_curve_to_exponential">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fit_curve_to_exponential</span><span class="p">(</span><span class="n">bootstrap_curve</span><span class="p">,</span> <span class="n">vascular_tac</span><span class="p">,</span> <span class="n">uniform_tac</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Fit just one curve, generator-style &quot;&quot;&quot;</span>
+
+    <span class="n">successes</span><span class="p">,</span> <span class="n">failures</span> <span class="o">=</span> <span class="n">find_curve_fits</span><span class="p">(</span>
+        <span class="n">decay_model</span><span class="p">,</span>
+        <span class="n">vascular_tac</span><span class="o">.</span><span class="n">post_peak_timepoints</span><span class="p">(),</span>
+        <span class="n">bootstrap_curve</span><span class="p">,</span>
+        <span class="n">sigmas</span><span class="o">=</span><span class="n">vascular_tac</span><span class="o">.</span><span class="n">post_peak_sigmas</span><span class="p">(),</span>
+        <span class="n">success_limit</span><span class="o">=</span><span class="mi">1</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">successes</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">failures</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">fit</span> <span class="o">=</span> <span class="n">successes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">post_peak_boot_curve_fit_uniform</span> <span class="o">=</span> <span class="n">decay_model</span><span class="p">(</span>
+            <span class="n">uniform_tac</span><span class="o">.</span><span class="n">post_peak_timepoints</span><span class="p">(),</span>
+            <span class="o">*</span><span class="n">fit</span><span class="p">[</span><span class="s1">&#39;parameters&#39;</span><span class="p">]</span>
+        <span class="p">)</span>
+        <span class="n">full_boot_curve_fit_uniform</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span>
+            <span class="n">uniform_tac</span><span class="o">.</span><span class="n">pre_peak_activity</span><span class="p">(),</span>
+            <span class="n">post_peak_boot_curve_fit_uniform</span>
+        <span class="p">])</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">post_peak_boot_curve_fit_uniform</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">):</span>
+            <span class="n">failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Failure</span><span class="p">(</span><span class="n">failure_codes</span><span class="o">.</span><span class="n">TAC_HAS_NEGATIVES</span><span class="p">,</span> <span class="n">fit</span><span class="p">[</span><span class="s1">&#39;p0&#39;</span><span class="p">]))</span>
+            <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">failures</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">fit</span><span class="p">[</span><span class="s1">&#39;curve&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">full_boot_curve_fit_uniform</span>
+
+        <span class="k">return</span> <span class="n">fit</span><span class="p">,</span> <span class="n">failures</span></div>
+
+
+
+<div class="viewcode-block" id="fit_curves_mp">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.boot_anchor.html#stare_pet.starelib.boot_anchor.fit_curves_mp">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fit_curves_mp</span><span class="p">(</span>
+        <span class="n">results</span><span class="p">,</span> <span class="n">num_curves</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">num_2tc_params</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Generate and fully fit n curves. &quot;&quot;&quot;</span>
+
+    <span class="c1"># Stretch fit_tac&#39;s timepoints out to be evenly spaced at 0.10 seconds.</span>
+    <span class="c1"># This is just a template to fit upcoming curves onto.</span>
+    <span class="c1"># NOTE: pvc_mean_tac is the best estimate of pre-peak activity so far.</span>
+    <span class="c1">#       vascular_tac has been interpolated to high-res and back.</span>
+    <span class="c1">#       xp &amp; fp must have same # of samples, so align both to time_curve.</span>
+    <span class="n">uniform_tac</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="o">.</span><span class="n">get_uniform_time_curve</span><span class="p">(</span>
+        <span class="n">spacing</span><span class="o">=</span><span class="mf">0.10</span><span class="p">,</span> <span class="n">interpolation</span><span class="o">=</span><span class="s1">&#39;linear&#39;</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Support random curve generation, on the fly, as many times as necessary,</span>
+    <span class="c1"># based on actual TAC plus random noise</span>
+    <span class="c1"># curve_generator = CurveGenerator(</span>
+    <span class="c1">#     results.pvc_mean_vascular_tac.post_peak_activity(),</span>
+    <span class="c1">#     results.pvc_mean_vascular_tac.post_peak_sd(),</span>
+    <span class="c1">#     distribution=&#39;uniform&#39;, seed=998</span>
+    <span class="c1"># )</span>
+    <span class="c1"># Using one curve generator seems to have created a few very similar</span>
+    <span class="c1"># curves. So below, there&#39;s a separate Generator, each with its own</span>
+    <span class="c1"># seed, for each curve desired. There are many ways to do this, and</span>
+    <span class="c1"># this is probably not the most efficient, but it does work.</span>
+
+    <span class="n">list_of_args</span> <span class="o">=</span> <span class="p">[(</span>
+        <span class="n">i</span><span class="p">,</span>
+        <span class="n">CurveGenerator</span><span class="p">(</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="o">.</span><span class="n">post_peak_activity</span><span class="p">(),</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="o">.</span><span class="n">post_peak_sd</span><span class="p">(),</span>
+            <span class="n">distribution</span><span class="o">=</span><span class="s1">&#39;uniform&#39;</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">998</span> <span class="o">+</span> <span class="n">i</span>
+        <span class="p">),</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="p">,</span>
+        <span class="n">uniform_tac</span><span class="p">,</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="p">,</span>
+        <span class="n">num_2tc_params</span><span class="p">,</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">vasc_corr_pct</span><span class="p">,</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+    <span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_curves</span><span class="p">)]</span>
+
+    <span class="c1"># Send {num_curves} tuples to run themselves.</span>
+    <span class="c1"># If any fails, we&#39;ll get less than {num_curves} sets of parameters,</span>
+    <span class="c1"># so each process should keep running CurveGenerator until it gets one</span>
+    <span class="c1"># that works.</span>
+    <span class="n">curve_fit_results</span> <span class="o">=</span> <span class="n">run_in_mp_queue</span><span class="p">(</span>
+        <span class="n">bootstrap_worker</span><span class="p">,</span> <span class="n">list_of_args</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">num_cpus</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">logger</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Count up failures from fitting all the curves and report them.</span>
+    <span class="n">num_successful_curves</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">([</span>
+        <span class="p">((</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;fit_exp&#39;</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span>
+         <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;rate_constants&#39;</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">curve_fit_results</span>
+    <span class="p">])</span>
+    <span class="n">num_tac_failures</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;tac_failure_count&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">curve_fit_results</span><span class="p">])</span>
+    <span class="n">num_exp_failures</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;exp_failure_count&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">curve_fit_results</span><span class="p">])</span>
+    <span class="n">num_nan_failures</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;nan_failure_count&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">curve_fit_results</span><span class="p">])</span>
+    <span class="n">num_none_failures</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;none_failure_count&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">curve_fit_results</span><span class="p">])</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;Fitting </span><span class="si">{</span><span class="n">num_successful_curves</span><span class="si">}</span><span class="s2"> curves &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;(with a goal of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">curve_fit_results</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">) &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;required </span><span class="si">{</span><span class="n">num_tac_failures</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> tac-fit failures, &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;and </span><span class="si">{</span><span class="n">num_nan_failures</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> with NaNs in the rate constants, &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;and </span><span class="si">{</span><span class="n">num_none_failures</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> with None as a result, &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;after </span><span class="si">{</span><span class="n">num_exp_failures</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> triple-exponential-fit failures. &quot;</span>
+    <span class="p">)</span>
+
+    <span class="n">all_tac_failures</span> <span class="o">=</span> <span class="n">FailureCollection</span><span class="p">()</span>
+    <span class="n">all_exp_failures</span> <span class="o">=</span> <span class="n">FailureCollection</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">curve_fit_results</span><span class="p">:</span>
+        <span class="c1"># Now aggregate failures into one object that accumulates all counts</span>
+        <span class="n">all_tac_failures</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;tac_failures&#39;</span><span class="p">])</span>
+        <span class="n">all_exp_failures</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;exp_failures&#39;</span><span class="p">])</span>
+        <span class="k">del</span> <span class="n">result</span><span class="p">[</span><span class="s1">&#39;exp_failures&#39;</span><span class="p">]</span>
+        <span class="k">del</span> <span class="n">result</span><span class="p">[</span><span class="s1">&#39;tac_failures&#39;</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s1">&#39;tac_failures&#39;</span><span class="p">:</span> <span class="n">all_tac_failures</span><span class="p">,</span>
+                <span class="s1">&#39;exp_failures&#39;</span><span class="p">:</span> <span class="n">all_exp_failures</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="nb">open</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span> <span class="s2">&quot;boot_anchor_failures.pickle&quot;</span><span class="p">,</span> <span class="s2">&quot;wb&quot;</span><span class="p">)</span>
+        <span class="p">)</span>
+
+    <span class="n">results</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;A grand total of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">all_exp_failures</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;various failures were ignored during exponential-fitting.&quot;</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">code</span><span class="p">,</span> <span class="n">failures</span> <span class="ow">in</span> <span class="n">all_exp_failures</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot; * </span><span class="si">{</span><span class="n">failures</span><span class="p">[</span><span class="s1">&#39;count&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;10,</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">failures</span><span class="p">[</span><span class="s1">&#39;description&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+
+    <span class="n">results</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;A grand total of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">all_tac_failures</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;various failures were ignored during tac-fitting.&quot;</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">code</span><span class="p">,</span> <span class="n">failures</span> <span class="ow">in</span> <span class="n">all_tac_failures</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot; * </span><span class="si">{</span><span class="n">failures</span><span class="p">[</span><span class="s1">&#39;count&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;10,</span><span class="si">}</span><span class="s2"> &#39;</span><span class="si">{</span><span class="n">failures</span><span class="p">[</span><span class="s1">&#39;description&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&#39;&quot;</span>
+        <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">curve_fit_results</span></div>
+
+
+
+<div class="viewcode-block" id="fit_curve_to_regional_tacs">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.boot_anchor.html#stare_pet.starelib.boot_anchor.fit_curve_to_regional_tacs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fit_curve_to_regional_tacs</span><span class="p">(</span>
+        <span class="n">good_curve</span><span class="p">,</span> <span class="n">vascular_tac</span><span class="p">,</span> <span class="n">uniform_tac</span><span class="p">,</span> <span class="n">corrected_regional_tacs</span><span class="p">,</span>
+        <span class="n">num_2tc_params</span><span class="p">,</span> <span class="n">vasc_corr_pct</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; &quot;&quot;&quot;</span>
+
+    <span class="c1"># Create a random number generator</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">999</span><span class="p">)</span>
+
+    <span class="n">lower_bounds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="n">num_2tc_params</span><span class="p">))</span>
+    <span class="n">upper_bounds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="n">num_2tc_params</span><span class="p">))</span>
+
+    <span class="n">regions</span> <span class="o">=</span> <span class="n">corrected_regional_tacs</span><span class="o">.</span><span class="n">columns</span>
+
+    <span class="c1"># Assess each fit curve as an adjuster to regional tacs</span>
+    <span class="c1"># Reset rate constants and bounds for each curve</span>
+    <span class="n">rate_constants</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">regions</span><span class="p">),</span> <span class="n">num_2tc_params</span><span class="p">))</span>
+
+    <span class="c1"># Get boot curve down-sampled to original mid_times</span>
+    <span class="n">curve_for_original_t</span> <span class="o">=</span> <span class="n">pchip_interpolate</span><span class="p">(</span>
+        <span class="n">xi</span><span class="o">=</span><span class="n">uniform_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span>
+        <span class="n">yi</span><span class="o">=</span><span class="n">good_curve</span><span class="p">,</span>
+        <span class="n">x</span><span class="o">=</span><span class="n">vascular_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">fit_failures</span> <span class="o">=</span> <span class="n">FailureCollection</span><span class="p">()</span>
+    <span class="n">fit_successes</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">region</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">regions</span><span class="p">):</span>
+        <span class="c1"># Adjust regional TAC by bootstrapped vascular activity</span>
+        <span class="n">raw_activity</span> <span class="o">=</span> <span class="n">corrected_regional_tacs</span><span class="p">[</span><span class="n">region</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+        <span class="n">vc_pct</span> <span class="o">=</span> <span class="n">vasc_corr_pct</span> <span class="o">/</span> <span class="mf">100.0</span>
+        <span class="n">adjustment</span> <span class="o">=</span> <span class="n">curve_for_original_t</span> <span class="o">*</span> <span class="n">vc_pct</span>
+        <span class="n">vasc_corr_tac</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw_activity</span> <span class="o">-</span> <span class="n">adjustment</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">vc_pct</span><span class="p">)</span>
+
+        <span class="c1"># Score adjusted TAC for 2TCM fit</span>
+        <span class="n">successes</span><span class="p">,</span> <span class="n">failures</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="n">successes</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">failures</span> <span class="o">&lt;</span> <span class="mi">10</span><span class="p">:</span>
+            <span class="c1"># Generate random rate constants between lower &amp; upper_bounds</span>
+            <span class="n">two_sd</span> <span class="o">=</span> <span class="n">upper_bounds</span> <span class="o">-</span> <span class="n">lower_bounds</span>
+            <span class="n">x0</span> <span class="o">=</span> <span class="n">lower_bounds</span> <span class="o">+</span> <span class="p">(</span>
+                    <span class="n">two_sd</span> <span class="o">*</span> <span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">()</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_2tc_params</span><span class="p">)]</span>
+            <span class="p">)</span>
+            <span class="c1"># Use weights, not sigmas, for func2tc_model. It weights</span>
+            <span class="c1"># residuals within the function, not depending on the</span>
+            <span class="c1"># curve fitting library to do so.</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">ls_result</span> <span class="o">=</span> <span class="n">least_squares</span><span class="p">(</span>
+                    <span class="n">func2tc_model</span><span class="p">,</span>
+                    <span class="n">x0</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span>
+                    <span class="n">bounds</span><span class="o">=</span><span class="p">(</span><span class="n">lower_bounds</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span> <span class="n">upper_bounds</span><span class="o">.</span><span class="n">ravel</span><span class="p">()),</span>
+                    <span class="n">kwargs</span><span class="o">=</span><span class="p">{</span>
+                        <span class="s2">&quot;uniform_mid_times&quot;</span><span class="p">:</span> <span class="n">uniform_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span>
+                        <span class="s2">&quot;mid_times&quot;</span><span class="p">:</span> <span class="n">vascular_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span>
+                        <span class="s2">&quot;full_boot_curve_fit_uniform&quot;</span><span class="p">:</span> <span class="n">good_curve</span><span class="p">,</span>
+                        <span class="s2">&quot;tac&quot;</span><span class="p">:</span> <span class="n">vasc_corr_tac</span><span class="p">,</span>
+                        <span class="s2">&quot;weights&quot;</span><span class="p">:</span> <span class="n">vascular_tac</span><span class="o">.</span><span class="n">weights</span><span class="p">(),</span>
+                        <span class="s2">&quot;tracer&quot;</span><span class="p">:</span> <span class="s1">&#39;FDG&#39;</span>
+                    <span class="p">}</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">ls_result</span><span class="o">.</span><span class="n">success</span><span class="p">:</span>
+                    <span class="c1"># This should only happen once per j, and not overwrite rcs</span>
+                    <span class="n">successes</span> <span class="o">+=</span> <span class="mi">1</span>
+                    <span class="n">rate_constants</span><span class="p">[</span><span class="n">j</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">ls_result</span><span class="o">.</span><span class="n">x</span><span class="p">)</span>
+                    <span class="n">fit_successes</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
+                        <span class="s2">&quot;code&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                        <span class="s2">&quot;fit&quot;</span><span class="p">:</span> <span class="s2">&quot;tac&quot;</span><span class="p">,</span>
+                        <span class="s2">&quot;desc&quot;</span><span class="p">:</span> <span class="s2">&quot;successful fit&quot;</span><span class="p">,</span>
+                        <span class="s2">&quot;p0&quot;</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">x0</span><span class="o">.</span><span class="n">ravel</span><span class="p">()),</span>
+                    <span class="p">})</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="c1"># This can happen repeatedly, no harm in overwriting nans</span>
+                    <span class="n">fit_failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                        <span class="n">Failure</span><span class="p">(</span><span class="n">failure_codes</span><span class="o">.</span><span class="n">TAC_GENERIC</span><span class="p">,</span> <span class="n">x0</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span>
+                    <span class="p">)</span>
+                    <span class="n">failures</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+                <span class="n">fit_failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="n">Failure</span><span class="p">(</span><span class="n">failure_codes</span><span class="o">.</span><span class="n">TAC_VALUE_ERROR</span><span class="p">,</span> <span class="n">x0</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span>
+                <span class="p">)</span>
+                <span class="n">failures</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="c1"># If any of the fits, for any of the regions is near 0 or 1,</span>
+    <span class="c1"># invalidate the whole thing. 2TCM should not be 0 or 1</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fit_successes</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">p0</span> <span class="o">=</span> <span class="n">fit_successes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s1">&#39;p0&#39;</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">p0</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">rate_constants</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mf">0.0001</span><span class="p">)):</span>
+        <span class="n">rate_constants</span><span class="p">[:,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="n">fit_failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="n">Failure</span><span class="p">(</span><span class="n">failure_codes</span><span class="o">.</span><span class="n">TAC_ZERO_PARAM</span><span class="p">,</span> <span class="n">p0</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">rate_constants</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span> <span class="o">&lt;</span> <span class="mf">0.0001</span><span class="p">):</span>
+        <span class="n">rate_constants</span><span class="p">[:,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="n">fit_failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="n">Failure</span><span class="p">(</span><span class="n">failure_codes</span><span class="o">.</span><span class="n">TAC_ONE_PARAM</span><span class="p">,</span> <span class="n">p0</span><span class="p">)</span>
+        <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">rate_constants</span><span class="p">,</span> <span class="n">fit_failures</span></div>
+
+
+
+<div class="viewcode-block" id="find_2tc_bounds">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.boot_anchor.html#stare_pet.starelib.boot_anchor.find_2tc_bounds">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_2tc_bounds</span><span class="p">(</span><span class="n">rate_constants</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; &quot;&quot;&quot;</span>
+
+    <span class="c1"># We have up to 1000 sets of rate constants (dim 0 of rate_constants).</span>
+    <span class="c1"># Use them to generate probability density functions,</span>
+    <span class="c1"># then take the full width at half maximum (FWHM) of the PDF</span>
+    <span class="c1"># to get the range of free parameters in STARE, and the penalty</span>
+    <span class="c1"># in the cost function.</span>
+
+    <span class="c1"># Assign STARE upper and lower bounds as either side of ksdensity FWHM</span>
+    <span class="c1"># of the bootstrap samples.</span>
+
+    <span class="c1"># Bounds for k1, k2, k3 (for constraining STARE search space)</span>
+    <span class="c1"># dim_a is usually 6 regions</span>
+    <span class="c1"># dim_b is usually 3 constants</span>
+    <span class="c1"># In matlab, this would just be an 18-len vector, 6 k1s 6 k2s 6 k3s.</span>
+    <span class="n">dim_a</span><span class="p">,</span> <span class="n">dim_b</span> <span class="o">=</span> <span class="n">rate_constants</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span>
+    <span class="c1"># bounds = np.zeros((dim_a, dim_b, 2))</span>
+    <span class="n">peaks</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">dim_a</span><span class="p">,</span> <span class="n">dim_b</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+    <span class="n">fwhm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">dim_a</span><span class="p">,</span> <span class="n">dim_b</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+
+    <span class="n">lower_bounds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">dim_a</span> <span class="o">*</span> <span class="n">dim_b</span><span class="p">)</span>
+    <span class="n">upper_bounds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">dim_a</span> <span class="o">*</span> <span class="n">dim_b</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">dim_a</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">dim_b</span><span class="p">):</span>
+            <span class="n">param_values</span> <span class="o">=</span> <span class="n">rate_constants</span><span class="p">[:,</span> <span class="n">i</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span>
+            <span class="n">kde</span> <span class="o">=</span> <span class="n">gaussian_kde</span><span class="p">(</span><span class="n">param_values</span><span class="p">)</span>
+            <span class="n">new_density_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">param_values</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">param_values</span><span class="p">),</span> <span class="n">num</span><span class="o">=</span><span class="mi">1000</span>
+            <span class="p">)</span>
+            <span class="n">new_density_y</span> <span class="o">=</span> <span class="n">kde</span><span class="p">(</span><span class="n">new_density_x</span><span class="p">)</span>
+            <span class="n">half_max</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">new_density_y</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+            <span class="n">xs_over_half_max</span> <span class="o">=</span> <span class="p">[</span><span class="n">val</span> <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">new_density_x</span><span class="p">)</span>
+                                <span class="k">if</span> <span class="n">new_density_y</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">half_max</span><span class="p">]</span>
+
+            <span class="c1"># Store the full-width-half-max values, and the peak with its index</span>
+            <span class="n">lower_bounds</span><span class="p">[(</span><span class="n">k</span> <span class="o">*</span> <span class="n">dim_a</span><span class="p">)</span> <span class="o">+</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">xs_over_half_max</span><span class="p">)</span>
+            <span class="n">upper_bounds</span><span class="p">[(</span><span class="n">k</span> <span class="o">*</span> <span class="n">dim_a</span><span class="p">)</span> <span class="o">+</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">xs_over_half_max</span><span class="p">)</span>
+            <span class="c1"># bounds[i, k] = np.array(</span>
+            <span class="c1">#     [np.min(xs_over_half_max), np.max(xs_over_half_max), ]</span>
+            <span class="c1"># )</span>
+            <span class="n">peak_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">new_density_y</span><span class="p">)</span>
+            <span class="n">peaks</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+                <span class="p">[</span><span class="n">new_density_x</span><span class="p">[</span><span class="n">peak_idx</span><span class="p">],</span> <span class="n">new_density_y</span><span class="p">[</span><span class="n">peak_idx</span><span class="p">],</span> <span class="p">]</span>
+            <span class="p">)</span>
+            <span class="n">fwhm</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">k</span><span class="p">],</span> <span class="n">_x</span><span class="p">,</span> <span class="n">_y</span> <span class="o">=</span> <span class="n">get_kde_fwhm_points</span><span class="p">(</span><span class="n">rate_constants</span><span class="p">[:,</span> <span class="n">i</span><span class="p">,</span> <span class="n">k</span><span class="p">])</span>
+
+    <span class="k">return</span> <span class="n">lower_bounds</span><span class="p">,</span> <span class="n">upper_bounds</span><span class="p">,</span> <span class="n">peaks</span><span class="p">,</span> <span class="n">fwhm</span></div>
+
+
+
+<div class="viewcode-block" id="bootstrap_worker">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.boot_anchor.html#stare_pet.starelib.boot_anchor.bootstrap_worker">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">bootstrap_worker</span><span class="p">(</span><span class="n">arg_tuple</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Bootstrap a random starting point, fit to exponential, fit to data</span>
+
+<span class="sd">        This worker can be launched in a separate process to do all three</span>
+<span class="sd">        of the necessary steps for bootstrap anchoring. It will first</span>
+<span class="sd">        generate a random curve as a starting vector. It will then fit</span>
+<span class="sd">        that curve to a stack of three exponentials. It will then fit</span>
+<span class="sd">        that result to real data. Errors at any step will be logged and</span>
+<span class="sd">        the process will start over with new seed parameters.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Workers get a single argument, so the caller must pack things into a tuple</span>
+    <span class="c1"># and the worker must unpack them.</span>
+    <span class="c1"># This order must match exactly the order where they&#39;re packed in.</span>
+    <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">curve_generator</span><span class="p">,</span> <span class="n">vascular_tac</span><span class="p">,</span> <span class="n">uniform_tac</span><span class="p">,</span> <span class="n">corrected_regional_tacs</span><span class="p">,</span>
+        <span class="n">num_2tc_params</span><span class="p">,</span> <span class="n">vasc_corr_pct</span><span class="p">,</span> <span class="n">logger</span><span class="p">)</span> <span class="o">=</span> <span class="n">arg_tuple</span>
+
+    <span class="n">worker_start</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    Starting worker for curve </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> &quot;</span>
+                 <span class="sa">f</span><span class="s2">&quot;at </span><span class="si">{</span><span class="n">worker_start</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">&#39;%m/</span><span class="si">%d</span><span class="s1"> %I:%M&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">handler</span> <span class="ow">in</span> <span class="n">logger</span><span class="o">.</span><span class="n">handlers</span><span class="p">:</span>
+        <span class="n">handler</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+
+    <span class="c1"># Maintain a count of all failures, and their types</span>
+    <span class="n">cumulative_exp_failures</span> <span class="o">=</span> <span class="n">FailureCollection</span><span class="p">()</span>
+    <span class="n">cumulative_tac_failures</span> <span class="o">=</span> <span class="n">FailureCollection</span><span class="p">()</span>
+    <span class="n">num_exp_fails</span><span class="p">,</span> <span class="n">num_tac_fails</span><span class="p">,</span> <span class="n">num_none_fails</span><span class="p">,</span> <span class="n">num_nan_fails</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="n">bootstrap_curve</span><span class="p">,</span> <span class="n">rate_constants</span><span class="p">,</span> <span class="n">exp_fit</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="n">final_curve</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="c1"># A reasonable curve fits in 1-5 seconds. Some take up to 30 seconds.</span>
+    <span class="c1"># But when we fit non-vascular tacs, they can go for hours or forever.</span>
+    <span class="c1"># So here we limit the search to 10 minutes or a million failures.</span>
+    <span class="c1"># We will have failures at 10 min each, but must draw the line somewhere.</span>
+    <span class="k">while</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">final_curve</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span>
+            <span class="p">(</span><span class="n">num_exp_fails</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="o">**</span><span class="mi">12</span><span class="p">)</span> <span class="ow">and</span>  <span class="c1"># about 4,000 failures (up to 8k each)</span>
+            <span class="p">((</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span> <span class="o">-</span> <span class="n">worker_start</span><span class="p">)</span><span class="o">.</span><span class="n">total_seconds</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mi">600</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="c1"># First, generate a random curve to serve as a starting point.</span>
+        <span class="n">bootstrap_curve</span> <span class="o">=</span> <span class="n">curve_generator</span><span class="o">.</span><span class="n">new</span><span class="p">()</span>
+
+        <span class="c1"># Second, fit this curve to three stacked exponentials.</span>
+        <span class="n">exp_fit</span><span class="p">,</span> <span class="n">fit_exp_failures</span> <span class="o">=</span> <span class="n">fit_curve_to_exponential</span><span class="p">(</span>
+            <span class="n">bootstrap_curve</span><span class="p">,</span> <span class="n">vascular_tac</span><span class="p">,</span> <span class="n">uniform_tac</span>
+        <span class="p">)</span>
+        <span class="n">cumulative_exp_failures</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">fit_exp_failures</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">exp_fit</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">num_exp_fails</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="c1"># failed_bootstrap_curves.append(bootstrap_curve)</span>
+            <span class="k">continue</span>
+
+        <span class="c1"># Third, fit the exponentials onto actual data.</span>
+        <span class="n">rate_constants</span><span class="p">,</span> <span class="n">fit_tac_failures</span> <span class="o">=</span> <span class="n">fit_curve_to_regional_tacs</span><span class="p">(</span>
+            <span class="n">exp_fit</span><span class="p">[</span><span class="s1">&#39;curve&#39;</span><span class="p">],</span> <span class="n">vascular_tac</span><span class="p">,</span> <span class="n">uniform_tac</span><span class="p">,</span>
+            <span class="n">corrected_regional_tacs</span><span class="p">,</span> <span class="n">num_2tc_params</span><span class="p">,</span> <span class="n">vasc_corr_pct</span>
+        <span class="p">)</span>
+        <span class="n">cumulative_tac_failures</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">fit_tac_failures</span><span class="p">)</span>
+        <span class="n">good_rate_constants</span> <span class="o">=</span> <span class="n">rate_constants</span><span class="p">[[</span>
+            <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">rate_constants</span><span class="p">[</span><span class="n">_</span><span class="p">]</span><span class="o">.</span><span class="n">ravel</span><span class="p">()))</span>
+            <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">rate_constants</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="p">]]</span>
+        <span class="k">if</span> <span class="n">good_rate_constants</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">num_none_fails</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">continue</span>
+        <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">good_rate_constants</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">num_tac_fails</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">continue</span>
+        <span class="k">elif</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">good_rate_constants</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">num_nan_fails</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">continue</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">final_curve</span> <span class="o">=</span> <span class="n">good_rate_constants</span>  <span class="c1"># triggers break from while loop</span>
+
+    <span class="n">worker_end</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="n">verb</span> <span class="o">=</span> <span class="s2">&quot;Failed&quot;</span> <span class="k">if</span> <span class="n">final_curve</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;Finished&quot;</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    </span><span class="si">{</span><span class="n">verb</span><span class="si">}</span><span class="s2"> bootstrap_worker for curve </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> &quot;</span>
+                 <span class="sa">f</span><span class="s2">&quot;with </span><span class="si">{</span><span class="n">num_exp_fails</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> exp-fit failures, &quot;</span>
+                 <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">num_none_fails</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> None-result failures, &quot;</span>
+                 <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">num_tac_fails</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> tac-fit failures, and &quot;</span>
+                 <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">num_nan_fails</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> NaN-containing failures &quot;</span>
+                 <span class="sa">f</span><span class="s2">&quot;at </span><span class="si">{</span><span class="n">worker_end</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">&#39;%m/</span><span class="si">%d</span><span class="s1"> %I:%M&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2"> &quot;</span>
+                 <span class="sa">f</span><span class="s2">&quot;after </span><span class="si">{</span><span class="n">worker_end</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">worker_start</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">handler</span> <span class="ow">in</span> <span class="n">logger</span><span class="o">.</span><span class="n">handlers</span><span class="p">:</span>
+        <span class="n">handler</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+
+    <span class="n">num_total_fails</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">([</span>
+        <span class="n">num_exp_fails</span><span class="p">,</span> <span class="n">num_tac_fails</span><span class="p">,</span> <span class="n">num_none_fails</span><span class="p">,</span> <span class="n">num_nan_fails</span>
+    <span class="p">])</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;i&quot;</span><span class="p">:</span> <span class="n">i</span><span class="p">,</span>
+        <span class="c1"># &quot;failed_bootstrap_curves&quot;: failed_bootstrap_curves,</span>
+        <span class="s2">&quot;bootstrap_curve&quot;</span><span class="p">:</span> <span class="n">bootstrap_curve</span><span class="p">,</span>
+        <span class="s2">&quot;fit_exp&quot;</span><span class="p">:</span> <span class="n">exp_fit</span><span class="p">,</span>
+        <span class="s2">&quot;rate_constants&quot;</span><span class="p">:</span> <span class="n">rate_constants</span><span class="p">,</span>
+        <span class="s2">&quot;exp_failures&quot;</span><span class="p">:</span> <span class="n">cumulative_exp_failures</span><span class="p">,</span>
+        <span class="s2">&quot;exp_failure_count&quot;</span><span class="p">:</span> <span class="n">num_exp_fails</span><span class="p">,</span>
+        <span class="s2">&quot;tac_failures&quot;</span><span class="p">:</span> <span class="n">cumulative_tac_failures</span><span class="p">,</span>
+        <span class="s2">&quot;tac_failure_count&quot;</span><span class="p">:</span> <span class="n">num_tac_fails</span><span class="p">,</span>
+        <span class="s2">&quot;none_failure_count&quot;</span><span class="p">:</span> <span class="n">num_none_fails</span><span class="p">,</span>
+        <span class="s2">&quot;nan_failure_count&quot;</span><span class="p">:</span> <span class="n">num_nan_fails</span><span class="p">,</span>
+        <span class="s2">&quot;total_failure_count&quot;</span><span class="p">:</span> <span class="n">num_total_fails</span><span class="p">,</span>
+        <span class="s2">&quot;elapsed_time&quot;</span><span class="p">:</span> <span class="n">worker_end</span> <span class="o">-</span> <span class="n">worker_start</span><span class="p">,</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="boot_anchor">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.boot_anchor.html#stare_pet.starelib.boot_anchor.boot_anchor">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">boot_anchor</span><span class="p">(</span><span class="n">results</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        :param results: An object containing lots of data from the pipeline</span>
+<span class="sd">        :return:</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">logger</span>
+    <span class="n">rpt_sect</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">report</span><span class="o">.</span><span class="n">begin_section</span><span class="p">(</span><span class="s2">&quot;Bootstrap anchoring&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Manual configuration</span>
+    <span class="c1"># Originally, we aimed for 1000 boostrap seed curves,</span>
+    <span class="c1"># which resulted in about 500-600 &quot;good&quot; curves,</span>
+    <span class="c1"># which resulted in about 100-200 &quot;fit&quot; curves.</span>
+    <span class="c1"># We are now targeting 500 fit curves, however many seeds that takes.</span>
+    <span class="n">bootstrap_iterations</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">bootstrap_iterations</span>
+
+    <span class="c1"># Currently, only FDG is supported. Other tracers would require</span>
+    <span class="c1"># changes to this 2TCirr. We would then have to check the tracer.</span>
+    <span class="n">num_2tc_params</span> <span class="o">=</span> <span class="mi">3</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">tracer</span> <span class="o">!=</span> <span class="s1">&#39;FDG&#39;</span><span class="p">:</span>
+        <span class="c1"># Perhaps, in the future, reversible tracers can have 4 parameters.</span>
+        <span class="c1"># raise ValueError(&quot;Tracer must be FDG. No others are yet supported.&quot;)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Tracer should be FDG. No others are officially supported.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Stretch fit_tac&#39;s timepoints out to be evenly spaced at 0.10 seconds.</span>
+    <span class="c1"># This is just a template to fit upcoming curves onto.</span>
+    <span class="c1"># NOTE: pvc_mean_tac is the best estimate of pre-peak activity so far.</span>
+    <span class="c1">#       vascular_tac has been interpolated to high-res and back.</span>
+    <span class="c1">#       xp &amp; fp must have same # of samples, so align both to time_curve.</span>
+    <span class="n">uniform_tac</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="o">.</span><span class="n">get_uniform_time_curve</span><span class="p">(</span>
+        <span class="n">spacing</span><span class="o">=</span><span class="mf">0.10</span><span class="p">,</span> <span class="n">interpolation</span><span class="o">=</span><span class="s1">&#39;linear&#39;</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Attempt to fit each bootstrap curve to the stacked exponential decay model</span>
+    <span class="c1"># Find all workable parameters for fitting boostrap curves to regional tacs</span>
+    <span class="c1"># If prior curves were saved to disk, load them rather than running.</span>
+    <span class="n">cache_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-4_bootstrap_curve_fits.pickle&quot;</span>
+    <span class="n">curves_fits</span> <span class="o">=</span> <span class="n">from_cache</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">force</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">curves_fits</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># pvc_mean_tac is only used for timepoints and weights, NOT activity</span>
+        <span class="n">curves_fits</span> <span class="o">=</span> <span class="n">fit_curves_mp</span><span class="p">(</span>
+            <span class="n">results</span><span class="p">,</span> <span class="n">bootstrap_iterations</span><span class="p">,</span> <span class="n">num_2tc_params</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">to_cache</span><span class="p">(</span><span class="n">curves_fits</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;  loaded cached step 4 curve fits to save time&quot;</span><span class="p">)</span>
+
+    <span class="n">num_failures</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">([</span>
+        <span class="n">r</span><span class="p">[</span><span class="s1">&#39;total_failure_count&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">curves_fits</span>
+    <span class="p">])</span>
+    <span class="n">num_total_bootstraps</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">curves_fits</span><span class="p">)</span> <span class="o">+</span> <span class="n">num_failures</span>
+
+    <span class="n">good_curves_fits</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">curve_fit</span> <span class="k">for</span> <span class="n">curve_fit</span> <span class="ow">in</span> <span class="n">curves_fits</span>
+        <span class="k">if</span> <span class="p">((</span><span class="n">curve_fit</span><span class="p">[</span><span class="s1">&#39;fit_exp&#39;</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span>
+            <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">curve_fit</span><span class="p">[</span><span class="s1">&#39;rate_constants&#39;</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">good_curves_fits</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;FAILURE: No curves could be fit!!&quot;</span><span class="p">)</span>
+        <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="s2">&quot;No curves were fit during bootstrapping!&quot;</span><span class="p">)</span>
+        <span class="n">rpt_sect</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">write_report</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">results</span>
+
+    <span class="n">good_rate_constants</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">c</span><span class="p">[</span><span class="s1">&#39;rate_constants&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">good_curves_fits</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="c1"># Get upper and lower bounds for 2TCM parameters</span>
+    <span class="c1"># This wants n x 6 region x 3 parameter</span>
+    <span class="n">kde_lower_bounds</span><span class="p">,</span> <span class="n">kde_upper_bounds</span><span class="p">,</span> <span class="n">kde_peaks</span><span class="p">,</span> <span class="n">kde_fwhm</span> <span class="o">=</span> <span class="n">find_2tc_bounds</span><span class="p">(</span>
+        <span class="n">good_rate_constants</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="c1"># flattened_bounds = np.concatenate(</span>
+    <span class="c1">#     [kde_bounds[:, :, 0].ravel(), kde_bounds[:, :, 1].ravel(), ]</span>
+    <span class="c1"># )</span>
+
+    <span class="c1"># Split discovered boot constants into three parameters</span>
+    <span class="n">k1</span> <span class="o">=</span> <span class="n">good_rate_constants</span><span class="p">[:,</span> <span class="p">:,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">k2</span> <span class="o">=</span> <span class="n">good_rate_constants</span><span class="p">[:,</span> <span class="p">:,</span> <span class="mi">1</span><span class="p">]</span>
+    <span class="n">k3</span> <span class="o">=</span> <span class="n">good_rate_constants</span><span class="p">[:,</span> <span class="p">:,</span> <span class="mi">2</span><span class="p">]</span>
+    <span class="c1"># solve all good rate constants, element-wise</span>
+    <span class="n">kis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">multiply</span><span class="p">(</span><span class="n">k1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">divide</span><span class="p">(</span><span class="n">k3</span><span class="p">,</span> <span class="p">(</span><span class="n">k2</span> <span class="o">+</span> <span class="n">k3</span><span class="p">)))</span>
+
+    <span class="n">ki_fwhm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">),</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">regions</span><span class="p">)):</span>
+        <span class="n">ki_fwhm</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">_x</span><span class="p">,</span> <span class="n">_y</span> <span class="o">=</span> <span class="n">get_kde_fwhm_points</span><span class="p">(</span><span class="n">kis</span><span class="p">[:,</span> <span class="n">i</span><span class="p">])</span>
+
+    <span class="c1"># For recursive plotting fixes:</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">pickle_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_boot_anchor_data.pickle&quot;</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span> <span class="n">pickle_name</span><span class="p">,</span> <span class="s2">&quot;wb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="s2">&quot;regional_tacs&quot;</span><span class="p">:</span> <span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="p">,</span>
+                    <span class="s2">&quot;good_rate_constants&quot;</span><span class="p">:</span> <span class="n">good_rate_constants</span><span class="p">,</span>
+                    <span class="s2">&quot;kis&quot;</span><span class="p">:</span> <span class="n">kis</span><span class="p">,</span>
+                    <span class="s2">&quot;kde_lower_bounds&quot;</span><span class="p">:</span> <span class="n">kde_lower_bounds</span><span class="p">,</span>
+                    <span class="s2">&quot;kde_upper_bounds&quot;</span><span class="p">:</span> <span class="n">kde_upper_bounds</span><span class="p">,</span>
+                    <span class="s2">&quot;kde_peaks&quot;</span><span class="p">:</span> <span class="n">kde_peaks</span><span class="p">,</span>
+                    <span class="s2">&quot;kde_fwhm&quot;</span><span class="p">:</span> <span class="n">kde_fwhm</span><span class="p">,</span>
+                    <span class="s2">&quot;ki_fwhm&quot;</span><span class="p">:</span> <span class="n">ki_fwhm</span><span class="p">,</span>
+                    <span class="s2">&quot;uniform_tac&quot;</span><span class="p">:</span> <span class="n">uniform_tac</span><span class="p">,</span>
+                    <span class="s2">&quot;curve_fits&quot;</span><span class="p">:</span> <span class="n">good_curves_fits</span><span class="p">,</span>
+                <span class="p">},</span>
+                <span class="n">f</span>
+            <span class="p">)</span>
+
+    <span class="n">results</span><span class="o">.</span><span class="n">kde_lower_bounds</span> <span class="o">=</span> <span class="n">kde_lower_bounds</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">kde_upper_bounds</span> <span class="o">=</span> <span class="n">kde_upper_bounds</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">bootstrap_curves</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">c</span><span class="p">[</span><span class="s1">&#39;fit_exp&#39;</span><span class="p">][</span><span class="s1">&#39;curve&#39;</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">good_curves_fits</span>
+    <span class="p">]</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">bootstrap_rate_constants</span> <span class="o">=</span> <span class="n">good_rate_constants</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">bootstrap_kis</span> <span class="o">=</span> <span class="n">kis</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">bootstrap_ki_fwhm</span> <span class="o">=</span> <span class="n">ki_fwhm</span>
+
+    <span class="c1"># Plot all bootstrap curves</span>
+    <span class="n">fig_all_curves</span> <span class="o">=</span> <span class="n">plot_bootstrap_curves</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">bootstrap_curves</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">fitted_hires_tac</span><span class="p">,</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+        <span class="n">skip_outliers</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">figure_name</span> <span class="o">=</span> <span class="s2">&quot;sub-</span><span class="si">{}</span><span class="s2">_step-4_all_bootstrap_curves.png&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">fig_all_curves</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">figure_name</span><span class="p">)</span>
+
+    <span class="c1"># Plot most bootstrap curves</span>
+    <span class="n">fig_most_curves</span> <span class="o">=</span> <span class="n">plot_bootstrap_curves</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">bootstrap_curves</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">fitted_hires_tac</span><span class="p">,</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">pvc_mean_vascular_tac</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+        <span class="n">skip_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">figure_name</span> <span class="o">=</span> <span class="s2">&quot;sub-</span><span class="si">{}</span><span class="s2">_step-4_most_bootstrap_curves.png&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">fig_most_curves</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">figure_name</span><span class="p">)</span>
+    <span class="n">caption</span> <span class="o">=</span> <span class="s2">&quot;Bootstrap curves used for fitting the stacked exponentials&quot;</span>
+    <span class="c1"># A &#39;right_fig&#39; image should come before everything else,</span>
+    <span class="c1"># so text flows alongside.</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_figure</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">figure_name</span><span class="p">,</span> <span class="n">caption</span><span class="p">,</span>
+                        <span class="n">css_class</span><span class="o">=</span><span class="s1">&#39;right_fig&#39;</span><span class="p">)</span>
+
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;From </span><span class="si">{</span><span class="n">num_total_bootstraps</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> random bootstrap curves, &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">good_curves_fits</span><span class="p">)</span><span class="si">}</span><span class="s2"> good curves were found.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Write plots to visualize the bootstrapping</span>
+    <span class="c1"># Plot densities of each constant</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">k_const</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span><span class="s2">&quot;K1&quot;</span><span class="p">,</span> <span class="s2">&quot;k2&quot;</span><span class="p">,</span> <span class="s2">&quot;k3&quot;</span><span class="p">,</span> <span class="s2">&quot;Ki&quot;</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="n">k_const</span> <span class="o">==</span> <span class="s2">&quot;Ki&quot;</span><span class="p">:</span>
+            <span class="n">rate_consts_for_plot</span> <span class="o">=</span> <span class="n">kis</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">rate_consts_for_plot</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">bootstrap_rate_constants</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">i</span><span class="p">]</span>
+        <span class="n">fig</span> <span class="o">=</span> <span class="n">plot_regional_densities</span><span class="p">(</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">corrected_tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">,</span>
+            <span class="n">rate_consts_for_plot</span><span class="p">,</span>
+            <span class="n">num_bootstraps</span><span class="o">=</span><span class="n">num_total_bootstraps</span><span class="p">,</span>
+            <span class="n">coefficient</span><span class="o">=</span><span class="n">k_const</span><span class="p">,</span>
+            <span class="n">subject</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+            <span class="n">tracer</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">tracer</span><span class="p">,</span>
+            <span class="n">verbose</span><span class="o">=</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">figure_name</span> <span class="o">=</span> <span class="s2">&quot;sub-</span><span class="si">{}</span><span class="s2">_step-4_bootstrap_</span><span class="si">{}</span><span class="s2">_density_by_region.png&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span> <span class="n">k_const</span>
+        <span class="p">)</span>
+        <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">figure_name</span><span class="p">)</span>
+        <span class="n">caption</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Bootstrapped rate constant boundaries for </span><span class="si">{</span><span class="n">k_const</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_figure</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">fig_path</span> <span class="o">/</span> <span class="n">figure_name</span><span class="p">,</span> <span class="n">caption</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">pickle_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_step-4_results.pickle&quot;</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">cache_path</span> <span class="o">/</span> <span class="n">pickle_name</span><span class="p">,</span> <span class="s2">&quot;wb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span>
+
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">write_report</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">results</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

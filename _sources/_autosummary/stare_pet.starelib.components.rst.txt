@@ -1,0 +1,14 @@
+stare\_pet.starelib.components
+==============================
+
+.. automodule:: stare_pet.starelib.components
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      decompose_components
+      run_ica
+      run_pca
+   

@@ -1,0 +1,231 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.minimize_cost &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="stare_pet.starelib.mp_queues" href="stare_pet.starelib.mp_queues.html" />
+    <link rel="prev" title="stare_pet.starelib.loader" href="stare_pet.starelib.loader.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../classes.html">Core classes</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="stare_pet.stare_app.html">stare_pet.stare_app</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="stare_pet.starelib.html">stare_pet.starelib</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.boot_anchor.html">stare_pet.starelib.boot_anchor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid.html">stare_pet.starelib.centroid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid_heuristics.html">stare_pet.starelib.centroid_heuristics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.clustering.html">stare_pet.starelib.clustering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.colors.html">stare_pet.starelib.colors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.components.html">stare_pet.starelib.components</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.error.html">stare_pet.starelib.error</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fit_mean_tac.html">stare_pet.starelib.fit_mean_tac</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fitting_models.html">stare_pet.starelib.fitting_models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.loader.html">stare_pet.starelib.loader</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">stare_pet.starelib.minimize_cost</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.minimize_cost.cost_function"><code class="docutils literal notranslate"><span class="pre">cost_function()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.minimize_cost.worker"><code class="docutils literal notranslate"><span class="pre">worker()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.minimize_cost.package_rate_constants"><code class="docutils literal notranslate"><span class="pre">package_rate_constants()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.minimize_cost.minimize_cost_function"><code class="docutils literal notranslate"><span class="pre">minimize_cost_function()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.minimize_cost.minimize_parameter_cost"><code class="docutils literal notranslate"><span class="pre">minimize_parameter_cost()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.mp_queues.html">stare_pet.starelib.mp_queues</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.partial_volume.html">stare_pet.starelib.partial_volume</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.plotting.html">stare_pet.starelib.plotting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.rendering.html">stare_pet.starelib.rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.report.html">stare_pet.starelib.report</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.results.html">stare_pet.starelib.results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.stare_results.html">stare_pet.starelib.stare_results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.timeactivitycurve.html">stare_pet.starelib.timeactivitycurve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.util.html">stare_pet.starelib.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.vascular_correction.html">stare_pet.starelib.vascular_correction</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../api.html">API reference</a></li>
+          <li class="breadcrumb-item"><a href="stare_pet.starelib.html">stare_pet.starelib</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.minimize_cost</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/_autosummary/stare_pet.starelib.minimize_cost.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-stare_pet.starelib.minimize_cost">
+<span id="stare-pet-starelib-minimize-cost"></span><h1>stare_pet.starelib.minimize_cost<a class="headerlink" href="#module-stare_pet.starelib.minimize_cost" title="Link to this heading"></a></h1>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.minimize_cost.cost_function" title="stare_pet.starelib.minimize_cost.cost_function"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cost_function</span></code></a>(x, src_idx, source_tac, ...)</p></td>
+<td><p>Run the s2ttm model and return a measure for poorness of fit</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.minimize_cost.minimize_cost_function" title="stare_pet.starelib.minimize_cost.minimize_cost_function"><code class="xref py py-obj docutils literal notranslate"><span class="pre">minimize_cost_function</span></code></a>(results[, x0])</p></td>
+<td><p>Find parameters for each region in corrected_tacs</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.minimize_cost.minimize_parameter_cost" title="stare_pet.starelib.minimize_cost.minimize_parameter_cost"><code class="xref py py-obj docutils literal notranslate"><span class="pre">minimize_parameter_cost</span></code></a>(results)</p></td>
+<td><p>Find parameters for each region in corrected_tacs</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.minimize_cost.package_rate_constants" title="stare_pet.starelib.minimize_cost.package_rate_constants"><code class="xref py py-obj docutils literal notranslate"><span class="pre">package_rate_constants</span></code></a>(annealer_results, regions)</p></td>
+<td><p>Pack rate constants into a simple dataframe</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.minimize_cost.worker" title="stare_pet.starelib.minimize_cost.worker"><code class="xref py py-obj docutils literal notranslate"><span class="pre">worker</span></code></a>(arg_tuple)</p></td>
+<td><p>the wrapper function designed to be run in parallel pools</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.minimize_cost.cost_function">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.minimize_cost.</span></span><span class="sig-name descname"><span class="pre">cost_function</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">src_idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uniform_tac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_weights</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_tacs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boot_ki_ks_density_peak</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/minimize_cost.html#cost_function"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.minimize_cost.cost_function" title="Link to this definition"></a></dt>
+<dd><p>Run the s2ttm model and return a measure for poorness of fit</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>x</strong> (<em>np.array</em>) – parameter estimates, in a 1D [regions * ks] array</p></li>
+<li><p><strong>src_idx</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – which column of x0 is source, all else target</p></li>
+<li><p><strong>source_tac</strong> – Corrected Time Activity Curve for source</p></li>
+<li><p><strong>uniform_tac</strong> – Time Activity Curve at uniform hi-res</p></li>
+<li><p><strong>region_weights</strong> (<em>np.array</em>) – Weights to modify each region’s cost</p></li>
+<li><p><strong>weights</strong> (<em>np.array</em>) – Weights relative to each time point’s duration</p></li>
+<li><p><strong>target_tacs</strong> (<em>pd.DataFrame</em>) – Corrected TACs for each region</p></li>
+<li><p><strong>boot_ki_ks_density_peak</strong> (<em>np.array</em>) – Previously calculated kis</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.minimize_cost.worker">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.minimize_cost.</span></span><span class="sig-name descname"><span class="pre">worker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">arg_tuple</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/minimize_cost.html#worker"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.minimize_cost.worker" title="Link to this definition"></a></dt>
+<dd><p>the wrapper function designed to be run in parallel pools</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.minimize_cost.package_rate_constants">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.minimize_cost.</span></span><span class="sig-name descname"><span class="pre">package_rate_constants</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">annealer_results</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">regions</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/minimize_cost.html#package_rate_constants"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.minimize_cost.package_rate_constants" title="Link to this definition"></a></dt>
+<dd><p>Pack rate constants into a simple dataframe</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.minimize_cost.minimize_cost_function">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.minimize_cost.</span></span><span class="sig-name descname"><span class="pre">minimize_cost_function</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">results</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/minimize_cost.html#minimize_cost_function"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.minimize_cost.minimize_cost_function" title="Link to this definition"></a></dt>
+<dd><p>Find parameters for each region in corrected_tacs</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>results</strong> (<a class="reference internal" href="stare_pet.starelib.stare_results.html#stare_pet.starelib.stare_results.StareResults" title="stare_pet.starelib.stare_results.StareResults"><em>StareResults</em></a>) – An object containing pipeline data</p></li>
+<li><p><strong>x0</strong> – x0 is randomized between bounds, but can be overridden here.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>results, with additional data</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.minimize_cost.minimize_parameter_cost">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.minimize_cost.</span></span><span class="sig-name descname"><span class="pre">minimize_parameter_cost</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">results</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/minimize_cost.html#minimize_parameter_cost"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.minimize_cost.minimize_parameter_cost" title="Link to this definition"></a></dt>
+<dd><p>Find parameters for each region in corrected_tacs</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>results</strong> (<a class="reference internal" href="stare_pet.starelib.stare_results.html#stare_pet.starelib.stare_results.StareResults" title="stare_pet.starelib.stare_results.StareResults"><em>StareResults</em></a>) – An object containing pipeline data</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>results, with additional data</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="stare_pet.starelib.loader.html" class="btn btn-neutral float-left" title="stare_pet.starelib.loader" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="stare_pet.starelib.mp_queues.html" class="btn btn-neutral float-right" title="stare_pet.starelib.mp_queues" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,22 @@
+stare\_pet.starelib.clustering
+==============================
+
+.. automodule:: stare_pet.starelib.clustering
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      best_of
+      fake_centroid_from_mask
+      load_or_calculate_clusters
+      make_atlas_and_mask
+      override_cluster
+      post_process_clusters
+      resample_for_clustering
+      save_centroid_masks
+      save_table_of_centroid_stats
+      tabulate_centroids
+      two_step_cluster
+   

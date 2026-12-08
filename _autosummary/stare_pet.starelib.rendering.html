@@ -1,0 +1,368 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.rendering &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="stare_pet.starelib.report" href="stare_pet.starelib.report.html" />
+    <link rel="prev" title="stare_pet.starelib.plotting" href="stare_pet.starelib.plotting.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../classes.html">Core classes</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="stare_pet.stare_app.html">stare_pet.stare_app</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="stare_pet.starelib.html">stare_pet.starelib</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.boot_anchor.html">stare_pet.starelib.boot_anchor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid.html">stare_pet.starelib.centroid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.centroid_heuristics.html">stare_pet.starelib.centroid_heuristics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.clustering.html">stare_pet.starelib.clustering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.colors.html">stare_pet.starelib.colors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.components.html">stare_pet.starelib.components</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.error.html">stare_pet.starelib.error</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fit_mean_tac.html">stare_pet.starelib.fit_mean_tac</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.fitting_models.html">stare_pet.starelib.fitting_models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.loader.html">stare_pet.starelib.loader</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.minimize_cost.html">stare_pet.starelib.minimize_cost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.mp_queues.html">stare_pet.starelib.mp_queues</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.partial_volume.html">stare_pet.starelib.partial_volume</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.plotting.html">stare_pet.starelib.plotting</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">stare_pet.starelib.rendering</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.rendering.find_clipping_threshold"><code class="docutils literal notranslate"><span class="pre">find_clipping_threshold()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.rendering.pc_brain_likelihood"><code class="docutils literal notranslate"><span class="pre">pc_brain_likelihood()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.rendering.get_nifti_world_corners"><code class="docutils literal notranslate"><span class="pre">get_nifti_world_corners()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.rendering.nifti_img_to_stage"><code class="docutils literal notranslate"><span class="pre">nifti_img_to_stage()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.rendering.clip_box_mesh"><code class="docutils literal notranslate"><span class="pre">clip_box_mesh()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.rendering.nifti_mask_to_mesh"><code class="docutils literal notranslate"><span class="pre">nifti_mask_to_mesh()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#stare_pet.starelib.rendering.render_masks"><code class="docutils literal notranslate"><span class="pre">render_masks()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.report.html">stare_pet.starelib.report</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.results.html">stare_pet.starelib.results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.stare_results.html">stare_pet.starelib.stare_results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.timeactivitycurve.html">stare_pet.starelib.timeactivitycurve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.util.html">stare_pet.starelib.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="stare_pet.starelib.vascular_correction.html">stare_pet.starelib.vascular_correction</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../api.html">API reference</a></li>
+          <li class="breadcrumb-item"><a href="stare_pet.starelib.html">stare_pet.starelib</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.rendering</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/_autosummary/stare_pet.starelib.rendering.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-stare_pet.starelib.rendering">
+<span id="stare-pet-starelib-rendering"></span><h1>stare_pet.starelib.rendering<a class="headerlink" href="#module-stare_pet.starelib.rendering" title="Link to this heading"></a></h1>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.rendering.clip_box_mesh" title="stare_pet.starelib.rendering.clip_box_mesh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">clip_box_mesh</span></code></a>(nii_img, clip_slices[, verbose])</p></td>
+<td><p>Return a mesh representation of the clipped portion of the volume.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.rendering.find_clipping_threshold" title="stare_pet.starelib.rendering.find_clipping_threshold"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_clipping_threshold</span></code></a>(stare_out_path)</p></td>
+<td><p>Find the clipping threshold by parsing log files within the given path.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.rendering.get_nifti_world_corners" title="stare_pet.starelib.rendering.get_nifti_world_corners"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_nifti_world_corners</span></code></a>(nii_img[, verbose])</p></td>
+<td><p>Extracts the world-space coordinates of the corners of a 3D NIfTI image.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.rendering.nifti_img_to_stage" title="stare_pet.starelib.rendering.nifti_img_to_stage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nifti_img_to_stage</span></code></a>(nii_img[, verbose])</p></td>
+<td><p>Using a 3D NIfTI image for scene boundaries, return floor and back wall meshes.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.rendering.nifti_mask_to_mesh" title="stare_pet.starelib.rendering.nifti_mask_to_mesh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nifti_mask_to_mesh</span></code></a>(mask_img[, method, verbose])</p></td>
+<td><p>Converts a NIfTI mask file to a 3D surface mesh.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#stare_pet.starelib.rendering.pc_brain_likelihood" title="stare_pet.starelib.rendering.pc_brain_likelihood"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pc_brain_likelihood</span></code></a>(pc_img[, save_img_as, ...])</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#stare_pet.starelib.rendering.render_masks" title="stare_pet.starelib.rendering.render_masks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_masks</span></code></a>(stare_output_path[, ...])</p></td>
+<td><p>Renders 3D masks and related anatomical structures from provided or default neuroimaging data files to create visualizations.</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.rendering.find_clipping_threshold">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.rendering.</span></span><span class="sig-name descname"><span class="pre">find_clipping_threshold</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">stare_out_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/rendering.html#find_clipping_threshold"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.rendering.find_clipping_threshold" title="Link to this definition"></a></dt>
+<dd><p>Find the clipping threshold by parsing log files within the given path.</p>
+<p>This function looks through log files named using the pattern ‘stare_pet_*.log’
+in the specified directory. It scans the contents of these files for a
+specific pattern indicating the axial slices to clip. If found, it
+extracts and returns the integer clipping threshold. If no such value
+is found or no log files are present, it defaults to returning 0.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>stare_out_path</strong> (<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>pathlib.Path</em></a>) – The directory path containing the log files to be analyzed.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The axial slicing clipping threshold extracted from the log files.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.rendering.pc_brain_likelihood">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.rendering.</span></span><span class="sig-name descname"><span class="pre">pc_brain_likelihood</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pc_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_img_as</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/rendering.html#pc_brain_likelihood"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.rendering.pc_brain_likelihood" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.rendering.get_nifti_world_corners">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.rendering.</span></span><span class="sig-name descname"><span class="pre">get_nifti_world_corners</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nii_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/rendering.html#get_nifti_world_corners"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.rendering.get_nifti_world_corners" title="Link to this definition"></a></dt>
+<dd><p>Extracts the world-space coordinates of the corners of a 3D NIfTI image.</p>
+<p>This function computes the coordinates of the corners of a three-dimensional
+NIfTI image in world space using the affine transformation matrix stored in
+the NIfTI image. By default, it performs silently but can optionally provide
+details about the voxel and world-space corner coordinates through logs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>nii_img</strong> (<em>nibabel.Nifti1Image</em>) – The NIfTI image object to compute the world-space corner coordinates for.
+Must include the affine transformation matrix and the image data.</p></li>
+<li><p><strong>verbose</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – A flag to control whether detailed logs about voxel and world-space
+coordinates of the corners are printed. Defaults to False.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A 3 x 8 array containing the world-space coordinates of the image corners.
+Each column corresponds to a corner of the input NIfTI volume.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)">numpy.ndarray</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.rendering.nifti_img_to_stage">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.rendering.</span></span><span class="sig-name descname"><span class="pre">nifti_img_to_stage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nii_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/rendering.html#nifti_img_to_stage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.rendering.nifti_img_to_stage" title="Link to this definition"></a></dt>
+<dd><p>Using a 3D NIfTI image for scene boundaries, return floor and back wall meshes.</p>
+<p>This function processes a 3D NIfTI image file to extract its spatial information,
+constructs corresponding bounding geometries (floor and back wall), and generates
+a combined PyVista mesh. Optionally, details about the image and its derived
+properties can be printed based on user preference.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>nii_img</strong> (<em>nib.nifti1.Nifti1Image</em>) – The NIfTI file to be processed.</p></li>
+<li><p><strong>verbose</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – If True, prints detailed information about the NIfTI image and the resulting
+mesh. Default is False.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A PyVista mesh containing the floor and back wall geometries derived from
+the spatial properties of the input image.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pyvista.PolyData</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.rendering.clip_box_mesh">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.rendering.</span></span><span class="sig-name descname"><span class="pre">clip_box_mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nii_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clip_slices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/rendering.html#clip_box_mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.rendering.clip_box_mesh" title="Link to this definition"></a></dt>
+<dd><p>Return a mesh representation of the clipped portion of the volume.</p>
+<p>This function extracts world-coordinate bounding box information from a 3D NIfTI
+image and generates a rectangular mesh representing to the defined slice
+range in the z-dimension. Optionally provides verbose information about
+the image and clipping parameters.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>nii_img</strong> (<em>nib.Nifti1Image</em>) – The NIfTI format image containing the 3D imaging data.</p></li>
+<li><p><strong>clip_slices</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Number of slices to include in the clipped bounding box along the z-axis.</p></li>
+<li><p><strong>verbose</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – If True, prints detailed information about image properties, world
+orientation, and clipping bounds.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A 3D rectangular mesh model (cube) with bounds clipped along the z-axis
+up to the specified <cite>clip_slices</cite> slices in world coordinates.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pyvista.PolyData</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.rendering.nifti_mask_to_mesh">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.rendering.</span></span><span class="sig-name descname"><span class="pre">nifti_mask_to_mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mask_img</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'voxel'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/rendering.html#nifti_mask_to_mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.rendering.nifti_mask_to_mesh" title="Link to this definition"></a></dt>
+<dd><p>Converts a NIfTI mask file to a 3D surface mesh.</p>
+<p>This function processes a NIfTI mask image to generate a 3D mesh either
+using a voxel thresholding approach or marching cubes algorithm. It handles
+NIfTI file loading, orientation adjustments based on affine transformations,
+and creates a <cite>pyvista</cite> mesh for visualization. Verbose mode provides
+additional details about the loaded NIfTI file and mesh generation process.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>mask_img</strong> (<em>nibabel.nifti1.Nifti1Image</em>) – The NIfTI mask image to be processed.</p></li>
+<li><p><strong>method</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – <p>The method for mesh generation. Must be one of:</p>
+<ul>
+<li><p>’voxel’: Uses thresholding to create the mesh directly from voxel values.</p></li>
+<li><p>’marching cubes’: Applies the marching cubes algorithm for continuous
+surface generation. Default method is ‘voxel’.</p></li>
+</ul>
+</p></li>
+<li><p><strong>verbose</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – If True, logs detailed information about the NIfTI file, orientation,
+and generated mesh properties. If False, suppresses logging messages.
+Default is False.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The generated 3D mesh object, using either voxel thresholding or the
+marching cubes algorithm, based on the specified <cite>method</cite>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pyvista.DataSet</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="stare_pet.starelib.rendering.render_masks">
+<span class="sig-prename descclassname"><span class="pre">stare_pet.starelib.rendering.</span></span><span class="sig-name descname"><span class="pre">render_masks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">stare_output_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1920,</span> <span class="pre">1072)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">background_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'aliceblue'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">brain_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cornsilk'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clip_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'dodgerblue'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step_1_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lemonchiffon'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step_2_color</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'red'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">include_brain</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">brain_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step_1_nii_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step_2_nii_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">camera_up_angle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">camera_left_angle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_image</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_movie</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_in_notebook</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/stare_pet/starelib/rendering.html#render_masks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#stare_pet.starelib.rendering.render_masks" title="Link to this definition"></a></dt>
+<dd><p>Renders 3D masks and related anatomical structures from provided or default neuroimaging
+data files to create visualizations. The rendering includes optional PCA visualization,
+specific neurovascular clusters, a clipping plane, and labeled orientation markers. Camera
+angles and position can be adjusted to create custom viewing perspectives, and the resulting
+scene can be saved as a static image or a movie.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>stare_output_path</strong> (<em>Path</em>) – Path to the directory containing STARE output data.</p></li>
+<li><p><strong>window_size</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>optional</em>) – Size of the rendering window in pixels as (width, height). Default is (1920, 1080).</p></li>
+<li><p><strong>background_color</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Color of the stage’s background in the visualization. Default is “aliceblue”.</p></li>
+<li><p><strong>brain_color</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Color of the brain shape in the scene. Default is “cornsilk”.</p></li>
+<li><p><strong>clip_color</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Color of the clipping plane in the scene. Default is “dodgerblue”.</p></li>
+<li><p><strong>step_1_color</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Color of the step 1 cluster mask in the scene. Default is “lemonchiffon”.</p></li>
+<li><p><strong>step_2_color</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Color of the step 2 cluster mask in the scene. Default is “red”.</p></li>
+<li><p><strong>include_brain</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – Whether to include PCA visualization using the <cite>brain_file</cite>. Default is True.</p></li>
+<li><p><strong>brain_file</strong> (<em>Path</em><em>, </em><em>optional</em>) – Path to the NIfTI file for a brain mask (or principal components). This is used if
+<cite>include_brain</cite> is True. If not provided, a default path relative to <cite>stare_output_path</cite>
+is used.</p></li>
+<li><p><strong>step_1_nii_file</strong> (<em>Path</em><em>, </em><em>optional</em>) – Path to the NIfTI file for the vascular cluster produced during step 1. If not provided,
+a default path relative to <cite>stare_output_path</cite> is used.</p></li>
+<li><p><strong>step_2_nii_file</strong> (<em>Path</em><em>, </em><em>optional</em>) – Path to the NIfTI file for the vascular cluster produced during step 2. If not provided,
+a default path relative to <cite>stare_output_path</cite> is used.</p></li>
+<li><p><strong>camera_up_angle</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – Angle in degrees to tilt the camera upward from the center plane. Default is 15.0.</p></li>
+<li><p><strong>camera_left_angle</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – Angle in degrees to offset the camera to the left of the scene. Default is 20.0.</p></li>
+<li><p><strong>title</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – If provided, the title will be used as a label on the back wall of the visualization.</p></li>
+<li><p><strong>save_image</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – Whether to save the resulting scene as a static png image.
+Default is True.
+The image will be named the same as the step_1_nii_file, but with .png, if unspecified</p></li>
+<li><p><strong>save_movie</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – Whether to save the resulting scene as a movie file in addition to a static image.
+Default is False. The movie will be named the same as the output png file, with
+an mp4 extension.</p></li>
+<li><p><strong>output_file</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Path to the output png file. If not provided, the file will be written to the
+stare_output_path/figures/ directory alongside other figures.</p></li>
+<li><p><strong>show_in_notebook</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – If set to True, pyvista should render an interactive window in the calling
+Jupyter notebook. By default, False, rendering will happen quietly in the background.
+Default is False.</p></li>
+<li><p><strong>verbose</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – Whether to print detailed diagnostic information during processing and rendering.
+Default is False.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>a dict containing the paths and plotter used to create the visualization.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="stare_pet.starelib.plotting.html" class="btn btn-neutral float-left" title="stare_pet.starelib.plotting" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="stare_pet.starelib.report.html" class="btn btn-neutral float-right" title="stare_pet.starelib.report" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

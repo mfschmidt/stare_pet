@@ -1,0 +1,1301 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.centroid_heuristics &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.centroid_heuristics</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for stare_pet.starelib.centroid_heuristics</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.cluster</span><span class="w"> </span><span class="kn">import</span> <span class="n">KMeans</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nilearn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nil</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nibabel</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nib</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nibabel</span><span class="w"> </span><span class="kn">import</span> <span class="n">affines</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.ndimage</span><span class="w"> </span><span class="kn">import</span> <span class="n">center_of_mass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.spatial</span><span class="w"> </span><span class="kn">import</span> <span class="n">distance</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nilearn.image</span><span class="w"> </span><span class="kn">import</span> <span class="n">coord_transform</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.centroid</span><span class="w"> </span><span class="kn">import</span> <span class="n">Centroid</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.mp_queues</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_in_mp_queue</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.util</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">dice_coef</span><span class="p">,</span> <span class="n">flatten_4d_to_2d</span><span class="p">,</span> <span class="n">unflatten_2d_to_4d</span><span class="p">,</span> <span class="n">reshape_labels_to_3d</span><span class="p">,</span>
+    <span class="n">get_s_i_axis</span><span class="p">,</span> <span class="n">get_s_i_density</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="likely_irreversible">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.likely_irreversible">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">likely_irreversible</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return true if centroid appears irreversible.</span>
+
+<span class="sd">    :param Centroid c: The centroid to assess</span>
+<span class="sd">    :return: True if irreversible, False otherwise</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># If the highest value in the timeseries is the last one,</span>
+    <span class="c1"># this voxel is likely irreversible</span>
+    <span class="k">return</span> <span class="n">c</span><span class="o">.</span><span class="n">activity</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="nb">max</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">activity</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="likely_irreversible_linear">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.likely_irreversible_linear">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">likely_irreversible_linear</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">return_features</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">skip_t0</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Return true if centroid has a positive slope.</span>
+
+<span class="sd">    :param Centroid c: The centroid to assess</span>
+<span class="sd">    :param return_features: Return (slope, intercept) rather than a boolean</span>
+<span class="sd">    :param skip_t0: Calculate slope from all but the first point</span>
+<span class="sd">    :return: True if centroid has a positive slope.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">if</span> <span class="n">skip_t0</span><span class="p">:</span>
+        <span class="n">slope</span><span class="p">,</span> <span class="n">intercept</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">polyfit</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">c</span><span class="o">.</span><span class="n">activity</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">slope</span><span class="p">,</span> <span class="n">intercept</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">polyfit</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">activity</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">return_features</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">slope</span><span class="p">,</span> <span class="n">intercept</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">slope</span> <span class="o">&gt;</span> <span class="mf">0.0</span></div>
+
+
+
+<div class="viewcode-block" id="likely_noise">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.likely_noise">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">likely_noise</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return true if centroid appears to just be noise.</span>
+
+<span class="sd">    :param Centroid c: The centroid to assess</span>
+<span class="sd">    :return: True if noise, False otherwise</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># If activity at any point after the first two are negative,</span>
+    <span class="c1"># this voxel is likely noise. This used to be after the first one,</span>
+    <span class="c1"># but we found a subject with a negative value at the second time</span>
+    <span class="c1"># point and a perfectly good TAC otherwise.</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">activity</span><span class="p">[</span><span class="mi">2</span><span class="p">:]</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="likely_vascular">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.likely_vascular">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">likely_vascular</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return true if centroid appears vascular.</span>
+
+<span class="sd">    :param Centroid c: The centroid to assess</span>
+<span class="sd">    :return: True if vascular, False otherwise</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># If this centroid is reversible signal,</span>
+    <span class="c1"># it is probably vascular</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="ow">not</span> <span class="n">likely_noise</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="ow">and</span>
+        <span class="ow">not</span> <span class="n">likely_irreversible</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="ow">and</span>
+        <span class="ow">not</span> <span class="n">likely_background</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="likely_background">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.likely_background">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">likely_background</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return true if centroid appears to be background.</span>
+
+<span class="sd">    :param Centroid c: The centroid to assess</span>
+<span class="sd">    :return: True if background, False otherwise</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># If this centroid is larger than 1/5 of the image,</span>
+    <span class="c1"># it is much more likely to be non-brain background than vascular.</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">Centroid</span><span class="p">):</span>
+        <span class="c1"># print(f&quot;C {c.label}/{c.k} has {c.voxel_count:,}/{c.voxels_in_img:,} voxels.&quot;)</span>
+        <span class="k">return</span> <span class="n">c</span><span class="o">.</span><span class="n">voxel_count</span> <span class="o">&gt;</span> <span class="n">c</span><span class="o">.</span><span class="n">voxels_in_img</span> <span class="o">/</span> <span class="mf">5.0</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span></div>
+
+
+
+<div class="viewcode-block" id="likely_peripheral">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.likely_peripheral">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">likely_peripheral</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return true if centroid appears peripheral.</span>
+
+<span class="sd">    :param Centroid c: The centroid to assess</span>
+<span class="sd">    :return: True if peripheral, False otherwise</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># If this centroid represents peripheral areas,</span>
+    <span class="c1"># it is probably peripheral</span>
+    <span class="c1"># NOTE: c is a centroid, defined in centroid.py</span>
+    <span class="c1"># NOTE: c.activity is the timeseries you probably care about.</span>
+    <span class="c1"># NOTE: Use functions above as examples.</span>
+    <span class="c1"># NOTE: This should always return True; return something more useful.</span>
+    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">activity</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span></div>
+
+
+
+<div class="viewcode-block" id="calculate_k_stability">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.calculate_k_stability">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">calculate_k_stability</span><span class="p">(</span><span class="n">centroids</span><span class="p">,</span> <span class="n">similarity_matrix</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Is a variant of the &#39;best&#39; centroid found at multiple k&#39;s?</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">unique_k_values</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">([</span><span class="n">c</span><span class="o">.</span><span class="n">k</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">values</span><span class="p">()]))</span>
+
+    <span class="c1"># Let each centroid pick out its relevant coefficients and summarize them.</span>
+    <span class="k">for</span> <span class="n">k1</span><span class="p">,</span> <span class="n">c1</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">c1_idx</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">c1</span><span class="o">.</span><span class="n">label</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">c1</span><span class="o">.</span><span class="n">k</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="n">c1</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;stability&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;Not implemented&#39;</span>
+        <span class="n">c1</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;overlapping&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">c1</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;matches_best&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="n">best_matches</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">top_dices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">all_dices</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">unique_k_values</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">c1</span><span class="o">.</span><span class="n">k</span> <span class="o">!=</span> <span class="n">k</span><span class="p">:</span>
+                <span class="n">all_dices</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">k2</span><span class="p">,</span> <span class="n">c2</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">c2_idx</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">c2</span><span class="o">.</span><span class="n">label</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">c2</span><span class="o">.</span><span class="n">k</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">dc</span> <span class="o">=</span> <span class="n">similarity_matrix</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c1_idx</span><span class="p">,</span> <span class="n">c2_idx</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">c1</span><span class="o">.</span><span class="n">k</span> <span class="o">!=</span> <span class="n">c2</span><span class="o">.</span><span class="n">k</span><span class="p">:</span>
+                <span class="n">all_dices</span><span class="p">[</span><span class="n">c2</span><span class="o">.</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">dc</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">dc</span> <span class="o">&gt;</span> <span class="mf">0.50</span><span class="p">:</span>
+                    <span class="n">c1</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;overlapping&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c2_idx</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">c2</span><span class="o">.</span><span class="n">best_in_k</span><span class="p">:</span>
+                <span class="n">best_matches</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">dc</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">dices</span> <span class="ow">in</span> <span class="n">all_dices</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">dices</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">top_dices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">dices</span><span class="p">))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">top_dices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">top_dices</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">c1</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;stability&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">top_dices</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">c1</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;stability&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">best_matches</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">c1</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;matches_best&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">best_matches</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">c1</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;matches_best&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span></div>
+
+
+
+<div class="viewcode-block" id="unused_calculate_sparsity">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.unused_calculate_sparsity">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">unused_calculate_sparsity</span><span class="p">(</span><span class="n">centroids</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mi">95</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; With each centroid, calculate sparsity of blob distribution.</span>
+
+<span class="sd">    :param centroids: List of centroids</span>
+<span class="sd">    :param threshold: Sparsity threshold, and integer between 0 and 100</span>
+<span class="sd">    :returns: nothing; centroids are updated internally</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">real_threshold</span> <span class="o">=</span> <span class="n">threshold</span> <span class="o">/</span> <span class="mf">100.0</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span><span class="p">:</span>
+        <span class="n">counts</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">blob_data</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">&quot;blob&quot;</span><span class="p">)[</span><span class="s1">&#39;blob&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="s1">&#39;count&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span>
+            <span class="n">ascending</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+        <span class="n">blobs_consumed</span><span class="p">,</span> <span class="n">voxels_consumed</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">voxels</span> <span class="ow">in</span> <span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">blobs_consumed</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">voxels_consumed</span> <span class="o">+=</span> <span class="n">voxels</span>
+            <span class="n">ratio</span> <span class="o">=</span> <span class="n">voxels_consumed</span> <span class="o">/</span> <span class="n">c</span><span class="o">.</span><span class="n">voxel_count</span>
+            <span class="k">if</span> <span class="n">ratio</span> <span class="o">&gt;</span> <span class="n">real_threshold</span><span class="p">:</span>
+                <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">_in_blobs&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">blobs_consumed</span>
+                <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">_in_voxels&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">voxels_consumed</span>
+                <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">_out_blobs&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">blob_count</span> <span class="o">-</span> <span class="n">blobs_consumed</span>
+                <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">_out_voxels&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">voxel_count</span> <span class="o">-</span> <span class="n">voxels_consumed</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;First </span><span class="si">{</span><span class="n">blobs_consumed</span><span class="si">}</span><span class="s2"> used </span><span class="si">{</span><span class="n">voxels_consumed</span><span class="si">}</span><span class="s2"> voxels &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">ratio</span><span class="si">:</span><span class="s2">0.1%</span><span class="si">}</span><span class="s2">) - </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">voxel_count</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">voxels_consumed</span><span class="si">}</span><span class="s2"> voxels &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;remain in </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">blob_count</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">blobs_consumed</span><span class="si">}</span><span class="s2"> blobs.&quot;</span><span class="p">)</span>
+                <span class="k">break</span></div>
+
+
+
+<div class="viewcode-block" id="calculate_old_confetti_score">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.calculate_old_confetti_score">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">calculate_old_confetti_score</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">pet_img</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Score how likely the mask is to represent confetti-like clusters.</span>
+
+<span class="sd">        A positive score indicates a high likelihood of confetti-like clusters.</span>
+<span class="sd">        A negative score indicates a low likelihood of confetti-like clusters.</span>
+
+<span class="sd">        :param mask: A 3D-shaped cluster mask</span>
+<span class="sd">        :param pet_img: Nifti PET image for shape and affine, not data</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># All centroids were from the same image; which axis points inferiorly?</span>
+    <span class="n">ax</span><span class="p">,</span> <span class="n">direction</span> <span class="o">=</span> <span class="n">get_s_i_axis</span><span class="p">(</span><span class="n">pet_img</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="mi">3</span><span class="p">],</span> <span class="n">pet_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span>
+    <span class="n">density</span> <span class="o">=</span> <span class="n">get_s_i_density</span><span class="p">(</span><span class="n">pet_img</span><span class="p">,</span> <span class="n">mask</span><span class="p">)</span>
+    <span class="n">ratios</span> <span class="o">=</span> <span class="n">density</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">density</span><span class="p">)</span>
+
+    <span class="c1"># Calculate a score to indicate the cluster is dominated by neck noise.</span>
+    <span class="n">num_penalized_slices</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ratios</span><span class="p">)</span> <span class="o">/</span> <span class="mf">4.0</span><span class="p">)</span>
+    <span class="n">weights</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">density</span><span class="p">))</span> <span class="o">*</span> <span class="o">-</span><span class="mf">1.0</span>
+    <span class="c1"># This weight scheme was calibrated to maximize the confetti-like</span>
+    <span class="c1"># clusters in CerePET scans to be &gt;0 and the good clusters to be &lt;0</span>
+    <span class="n">leading_weights</span> <span class="o">=</span> <span class="p">[</span><span class="mf">3.0</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span><span class="o">**</span><span class="p">(</span><span class="n">i</span> <span class="o">/</span> <span class="mf">3.0</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_penalized_slices</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="n">direction</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+        <span class="c1"># start, stop = 0.0, len(density)</span>
+        <span class="n">penalized_idx</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">num_penalized_slices</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># start, stop = len(density), 0.0</span>
+        <span class="n">penalized_idx</span> <span class="o">=</span> <span class="p">[(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="o">-</span><span class="mi">1</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_penalized_slices</span><span class="p">)]</span>
+    <span class="n">weights</span><span class="p">[</span><span class="n">penalized_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">leading_weights</span><span class="p">)</span>
+
+    <span class="c1"># These weights add the proportion of voxels in the lowest slices,</span>
+    <span class="c1"># and penalize everything in head space. So a score of 1.0 would</span>
+    <span class="c1"># indicate very heavy influence of voxels in the bottom-most slice.</span>
+    <span class="c1"># A good cluster will probably have a negative score.</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">ratios</span> <span class="o">*</span> <span class="n">weights</span><span class="p">)</span></div>
+
+
+
+<span class="c1">## Experimental modifications of the above</span>
+<div class="viewcode-block" id="calculate_confetti_score">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.calculate_confetti_score">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">calculate_confetti_score</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">pet_img</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Score how likely the mask is to represent confetti-like clusters.</span>
+
+<span class="sd">        A positive score indicates a high likelihood of confetti-like clusters.</span>
+<span class="sd">        A negative score indicates a low likelihood of confetti-like clusters.</span>
+
+<span class="sd">        :param mask: A 3D-shaped cluster mask</span>
+<span class="sd">        :param pet_img: Nifti PET image for shape and affine, not data</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># All centroids were from the same image; which axis points inferiorly?</span>
+    <span class="n">axis</span><span class="p">,</span> <span class="n">direction</span> <span class="o">=</span> <span class="n">get_s_i_axis</span><span class="p">(</span><span class="n">pet_img</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="mi">3</span><span class="p">],</span> <span class="n">pet_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span>
+    <span class="n">density</span> <span class="o">=</span> <span class="n">get_s_i_density</span><span class="p">(</span><span class="n">pet_img</span><span class="p">,</span> <span class="n">mask</span><span class="p">)</span>
+    <span class="n">ratios</span> <span class="o">=</span> <span class="n">density</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">density</span><span class="p">)</span>
+    <span class="n">com_vox</span> <span class="o">=</span> <span class="n">center_of_mass</span><span class="p">(</span><span class="n">pet_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">())</span>
+    <span class="n">com_world</span> <span class="o">=</span> <span class="n">coord_transform</span><span class="p">(</span><span class="o">*</span><span class="n">com_vox</span><span class="p">,</span> <span class="n">pet_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)</span>
+    <span class="c1"># print(f&quot;Center of mass in world space: [{com_world[0]:.1f}, {com_world[1]:.1f}, {com_world[2]:.1f}]&quot;)</span>
+    <span class="c1"># print(f&quot;Center of mass in voxel space: [{com_vox[0]:.1f}, {com_vox[1]:.1f}, {com_vox[2]:.1f}]&quot;)</span>
+
+    <span class="c1"># This weight scheme was calibrated to maximize the confetti-like</span>
+    <span class="c1"># clusters in CerePET scans to be &gt;0 and the good clusters to be &lt;0</span>
+    <span class="c1"># It is based on empirical manual measurements of where good clusters</span>
+    <span class="c1"># lie along the z axis and where noise typically starts in CerePET images.</span>
+    <span class="c1"># The top of the superior sagittal sinus (and brain) is 53-70 slices (63.6-84.0mm) above the COM</span>
+    <span class="c1"># The bottom of the transverse sinus is up to 28 slices (33.6mm) below the COM.</span>
+    <span class="c1"># Vascular clusters are very likely to be in this range,</span>
+    <span class="c1"># and confetti is not, so include slices liberally, and penalize it strongly.</span>
+    <span class="n">hi_vasc_z</span> <span class="o">=</span> <span class="n">com_world</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span> <span class="o">+</span> <span class="mf">84.0</span>  <span class="c1"># mm, world space</span>
+    <span class="n">lo_vasc_z</span> <span class="o">=</span> <span class="n">com_world</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span> <span class="o">-</span> <span class="mf">33.6</span>  <span class="c1"># mm, world space</span>
+    <span class="c1"># print(f&quot;Vasc range in world space: [{lo_vasc_z:.1f}, {hi_vasc_z:.1f}]&quot;)</span>
+    <span class="n">hi_vasc_z</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">coord_transform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">hi_vasc_z</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">pet_img</span><span class="o">.</span><span class="n">affine</span><span class="p">))[</span><span class="n">axis</span><span class="p">])</span>
+    <span class="n">lo_vasc_z</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">coord_transform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">lo_vasc_z</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">pet_img</span><span class="o">.</span><span class="n">affine</span><span class="p">))[</span><span class="n">axis</span><span class="p">])</span>
+    <span class="c1"># print(f&quot;Vasc range in voxel space: [{lo_vasc_z}, {hi_vasc_z}]&quot;)</span>
+
+    <span class="c1"># Confetti noise is pretty universal in the lower 12 slices, regardless of</span>
+    <span class="c1"># positioning. And it&#39;s common in 44.6 to 84.9 slices (53.5-101.9mm) below the COM. Because</span>
+    <span class="c1"># inferior slices may still contain carotid artery or jugular vein, and</span>
+    <span class="c1"># because this noise may co-occur in a mask that also contains vascular</span>
+    <span class="c1"># clusters, we are more conservative with inclusion, and less punitive</span>
+    <span class="c1"># with scoring. We also use a gradient to score more inferior slices more</span>
+    <span class="c1"># heavily. We will additively penalize voxels in the cluster for being below</span>
+    <span class="c1"># each of the three thresholds below, so the bottom slice usually gets a triple whammy.</span>
+    <span class="n">hi_confetti_slice</span> <span class="o">=</span> <span class="mi">10</span>  <span class="c1"># scaled back from 12 to stay conservative</span>
+    <span class="n">universal_noise_z</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">coord_transform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">hi_confetti_slice</span><span class="p">,</span> <span class="n">pet_img</span><span class="o">.</span><span class="n">affine</span><span class="p">)[</span><span class="n">axis</span><span class="p">])</span>
+    <span class="c1"># print(f&quot;Absolute noise range below {hi_confetti_slice} slices, {universal_noise_z:.1f}mm&quot;)</span>
+    <span class="n">sup_noise_z</span> <span class="o">=</span> <span class="n">com_world</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span> <span class="o">-</span> <span class="mf">31.9</span>
+    <span class="n">inf_noise_z</span> <span class="o">=</span> <span class="n">com_world</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span> <span class="o">-</span> <span class="mf">67.7</span>
+    <span class="c1"># print(f&quot;Noise range in world space: weak below {sup_noise_z:.1f}, strong below {inf_noise_z:.1f}&quot;)</span>
+    <span class="n">sup_noise_z</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">coord_transform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">sup_noise_z</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">pet_img</span><span class="o">.</span><span class="n">affine</span><span class="p">))[</span><span class="n">axis</span><span class="p">])</span>
+    <span class="n">inf_noise_z</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">coord_transform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">inf_noise_z</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">pet_img</span><span class="o">.</span><span class="n">affine</span><span class="p">))[</span><span class="n">axis</span><span class="p">])</span>
+    <span class="c1"># print(f&quot;Noise range in voxel space: weak below {sup_noise_z:.1f}, strong below {inf_noise_z:.1f}&quot;)</span>
+
+    <span class="c1"># Construct a confetti score mask from low neck to above the head</span>
+    <span class="n">df_rows</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="n">weights</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ratios</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">weights</span><span class="p">)):</span>
+    <span class="c1"># Check both directions because S+ encoding not 100% certain.</span>
+        <span class="k">if</span> <span class="n">direction</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>  <span class="c1"># inferior to superior</span>
+            <span class="c1"># start, stop = 0.0, len(density)</span>
+            <span class="k">if</span> <span class="n">hi_vasc_z</span> <span class="o">&gt;=</span> <span class="n">i</span> <span class="o">&gt;=</span> <span class="n">lo_vasc_z</span><span class="p">:</span>
+                <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-=</span> <span class="mf">5.0</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">sup_noise_z</span><span class="p">:</span>
+                <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">0.5</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">inf_noise_z</span><span class="p">:</span>
+                <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">universal_noise_z</span><span class="p">:</span>
+                <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
+        <span class="k">else</span><span class="p">:</span>  <span class="c1"># superior to inferior, unlikely</span>
+            <span class="c1"># start, stop = len(density), 0.0</span>
+            <span class="k">if</span> <span class="n">hi_vasc_z</span> <span class="o">&lt;=</span> <span class="n">i</span> <span class="o">&lt;=</span> <span class="n">lo_vasc_z</span><span class="p">:</span>
+                <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-=</span> <span class="mf">5.0</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="n">sup_noise_z</span><span class="p">:</span>
+                <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">0.5</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="n">inf_noise_z</span><span class="p">:</span>
+                <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="n">universal_noise_z</span><span class="p">:</span>
+                <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
+        <span class="n">valence</span> <span class="o">=</span> <span class="s1">&#39;neutral&#39;</span>
+        <span class="n">score</span> <span class="o">=</span> <span class="n">ratios</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">score</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+            <span class="n">valence</span> <span class="o">=</span> <span class="s1">&#39;positive&#39;</span>
+        <span class="k">elif</span> <span class="n">score</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">:</span>
+            <span class="n">valence</span> <span class="o">=</span> <span class="s1">&#39;negative&#39;</span>
+        <span class="n">df_rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s1">&#39;z&#39;</span><span class="p">:</span> <span class="n">i</span><span class="p">,</span> <span class="s1">&#39;var&#39;</span><span class="p">:</span> <span class="s1">&#39;weight&#39;</span><span class="p">,</span> <span class="s1">&#39;val&#39;</span><span class="p">:</span> <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="s1">&#39;valence&#39;</span><span class="p">:</span> <span class="n">valence</span><span class="p">})</span>
+        <span class="n">df_rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s1">&#39;z&#39;</span><span class="p">:</span> <span class="n">i</span><span class="p">,</span> <span class="s1">&#39;var&#39;</span><span class="p">:</span> <span class="s1">&#39;ratio&#39;</span><span class="p">,</span> <span class="s1">&#39;val&#39;</span><span class="p">:</span> <span class="n">ratios</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="s1">&#39;valence&#39;</span><span class="p">:</span> <span class="n">valence</span><span class="p">})</span>
+        <span class="n">df_rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s1">&#39;z&#39;</span><span class="p">:</span> <span class="n">i</span><span class="p">,</span> <span class="s1">&#39;var&#39;</span><span class="p">:</span> <span class="s1">&#39;score&#39;</span><span class="p">,</span> <span class="s1">&#39;val&#39;</span><span class="p">:</span> <span class="n">score</span><span class="p">,</span> <span class="s1">&#39;valence&#39;</span><span class="p">:</span> <span class="n">valence</span><span class="p">})</span>
+
+    <span class="n">plottable_data</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">df_rows</span><span class="p">)</span>
+
+    <span class="c1"># These weights add the proportion of voxels in the lowest slices,</span>
+    <span class="c1"># and penalize everything in head space. So a score of 1.0 would</span>
+    <span class="c1"># indicate very heavy influence of voxels in the bottom-most slice.</span>
+    <span class="c1"># A good cluster will probably have a negative score.</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s1">&#39;ratios&#39;</span><span class="p">:</span> <span class="n">ratios</span><span class="p">,</span>
+        <span class="s1">&#39;weights&#39;</span><span class="p">:</span> <span class="n">weights</span><span class="p">,</span>
+        <span class="s1">&#39;score&#39;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">ratios</span> <span class="o">*</span> <span class="n">weights</span><span class="p">),</span>
+        <span class="s1">&#39;data&#39;</span><span class="p">:</span> <span class="n">plottable_data</span><span class="p">,</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="calculate_spatial_info">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.calculate_spatial_info">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">calculate_spatial_info</span><span class="p">(</span><span class="n">centroids</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">logger</span><span class="p">,</span> <span class="n">num_cpus</span><span class="o">=-</span><span class="mi">1</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Calculate centroid stats.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;Analyzing spatial clusters for step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="p">)</span>
+    <span class="c1"># Do spatial info calculations in as many threads as we can.</span>
+    <span class="n">list_of_results</span> <span class="o">=</span> <span class="n">run_in_mp_queue</span><span class="p">(</span>
+        <span class="n">spatial_info_worker</span><span class="p">,</span>
+        <span class="p">[(</span><span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="p">),</span> <span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">items</span><span class="p">()],</span>
+        <span class="n">num_cpus</span><span class="o">=</span><span class="n">num_cpus</span><span class="p">,</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="c1"># Multi-processing works on copies of the original data, so return</span>
+    <span class="c1"># updated data, losing our original centroids</span>
+    <span class="n">centroids_with_si</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">rslt</span> <span class="ow">in</span> <span class="n">list_of_results</span><span class="p">:</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="n">rslt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;c&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">centroids_with_si</span><span class="p">[(</span><span class="n">c</span><span class="o">.</span><span class="n">k</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">label</span><span class="p">)]</span> <span class="o">=</span> <span class="n">c</span>
+        <span class="k">for</span> <span class="n">msg</span> <span class="ow">in</span> <span class="n">rslt</span><span class="p">[</span><span class="s1">&#39;log_messages&#39;</span><span class="p">]:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+    <span class="c1"># Separate processes cannot share memory, so we did the calculations,</span>
+    <span class="c1"># now we need to overwrite the vascular centroids list with the new ones</span>
+    <span class="c1"># and weave these new centroids into the original list.</span>
+    <span class="n">num_replacements</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="c1"># For each centroid in the list passed in,</span>
+    <span class="c1"># there should be the same centroid in our new list, but with SI.</span>
+    <span class="c1"># replace it with the one containing spatial information</span>
+    <span class="n">centroids</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">centroids_with_si</span><span class="p">)</span>
+    <span class="c1"># for ka, cent_a in centroids.items():</span>
+    <span class="c1">#     for kb, cent_b in centroids_with_si.items():</span>
+    <span class="c1">#         if (cent_a.label == cent_b.label) and (cent_a.k == cent_b.k):</span>
+    <span class="c1">#             # Replace the original centroid with the same one,</span>
+    <span class="c1">#             # but with spatial information</span>
+    <span class="c1">#             centroids[ka] = cent_b</span>
+    <span class="c1">#             num_replacements += 1</span>
+    <span class="c1"># logger.info(f&quot;  &gt; replaced {num_replacements} of {len(centroids_with_si)} &quot;</span>
+    <span class="c1">#             f&quot;vascular centroids (of {len(centroids)} total centroids).&quot;)</span>
+
+    <span class="c1"># Pass back the same list, but with modified contents.</span>
+    <span class="k">return</span> <span class="n">centroids</span></div>
+
+
+
+<div class="viewcode-block" id="spatial_info_worker">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.spatial_info_worker">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">spatial_info_worker</span><span class="p">(</span><span class="n">arg_tuple</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; A worker function to calculate spatial information for centroids</span>
+
+<span class="sd">        This worker can be launched in a separate process to calculate</span>
+<span class="sd">        spatial information on a cluster/centroid.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="p">(</span><span class="n">desc</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span> <span class="o">=</span> <span class="n">arg_tuple</span>
+
+    <span class="n">worker_start</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    Starting spatial information worker for centroid </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;at </span><span class="si">{</span><span class="n">worker_start</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">&#39;%m/</span><span class="si">%d</span><span class="s1"> %I:%M&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">log_messages</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">update_spatial_clusters</span><span class="p">(</span><span class="n">message_list</span><span class="o">=</span><span class="n">log_messages</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">blob_data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="si">}</span><span class="s2"> just finished update_spatial_clusters; still no blob_data!!!&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="si">}</span><span class="s2"> got </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">blob_data</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">-shaped blob_data.&quot;</span><span class="p">)</span>
+    <span class="n">log_messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;  For </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="si">}</span><span class="s2">, found </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">blob_count</span><span class="si">}</span><span class="s2"> blobs with &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">voxels_per_blob</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2"> voxels each in &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">worker_start</span><span class="si">}</span><span class="s2">.&quot;</span>
+    <span class="p">)</span>
+    <span class="n">worker_end</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    Finished spatial information worker for centroid </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;at </span><span class="si">{</span><span class="n">worker_end</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">&#39;%m/</span><span class="si">%d</span><span class="s1"> %I:%M&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;after </span><span class="si">{</span><span class="n">worker_end</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">worker_start</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;c&quot;</span><span class="p">:</span> <span class="n">c</span><span class="p">,</span>
+        <span class="s2">&quot;log_messages&quot;</span><span class="p">:</span> <span class="n">log_messages</span><span class="p">,</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="k_means_worker">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.k_means_worker">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">k_means_worker</span><span class="p">(</span><span class="n">arg_tuple</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; A worker function to calculate k-means for one k</span>
+
+<span class="sd">        This worker can be launched in a separate process to calculate k</span>
+<span class="sd">        clusters, and save k-means results in a returnable dict.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Workers get a single argument, so the caller must pack arguments</span>
+    <span class="c1"># into a tuple and the worker (this function) must unpack them.</span>
+    <span class="c1"># This order must match exactly the order where they&#39;re packed.</span>
+    <span class="p">(</span><span class="n">desc</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">random_seed</span><span class="p">,</span> <span class="n">verbose</span><span class="p">)</span> <span class="o">=</span> <span class="n">arg_tuple</span>
+
+    <span class="n">worker_start</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    Starting k-means worker for k=</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;at </span><span class="si">{</span><span class="n">worker_start</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">&#39;%m/</span><span class="si">%d</span><span class="s1"> %I:%M&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">log_messages</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="n">k_means</span> <span class="o">=</span> <span class="n">KMeans</span><span class="p">(</span>
+        <span class="n">init</span><span class="o">=</span><span class="s2">&quot;k-means++&quot;</span><span class="p">,</span>
+        <span class="n">n_clusters</span><span class="o">=</span><span class="n">k</span><span class="p">,</span>
+        <span class="n">n_init</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+        <span class="n">max_iter</span><span class="o">=</span><span class="mi">1024</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span>
+        <span class="n">random_state</span><span class="o">=</span><span class="n">random_seed</span><span class="p">,</span>
+        <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">k_means</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+
+    <span class="n">log_messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;  data mean </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2">, sd </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;  lowest inertia == </span><span class="si">{</span><span class="n">k_means</span><span class="o">.</span><span class="n">inertia_</span><span class="si">:</span><span class="s2">0.0f</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="sa">f</span><span class="s2">&quot; after </span><span class="si">{</span><span class="n">k_means</span><span class="o">.</span><span class="n">n_iter_</span><span class="si">}</span><span class="s2"> iterations&quot;</span>
+        <span class="sa">f</span><span class="s2">&quot; in </span><span class="si">{</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">worker_start</span><span class="si">}</span><span class="s2">.&quot;</span>
+    <span class="p">)</span>
+
+    <span class="n">worker_end</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    Finished k-means worker for k=</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;at </span><span class="si">{</span><span class="n">worker_end</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">&#39;%m/</span><span class="si">%d</span><span class="s1"> %I:%M&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2"> &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;after </span><span class="si">{</span><span class="n">worker_end</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">worker_start</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;k&quot;</span><span class="p">:</span> <span class="n">k</span><span class="p">,</span>
+        <span class="s2">&quot;k_means&quot;</span><span class="p">:</span> <span class="n">k_means</span><span class="p">,</span>
+        <span class="s2">&quot;log_messages&quot;</span><span class="p">:</span> <span class="n">log_messages</span><span class="p">,</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="find_centroids">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.find_centroids">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_centroids</span><span class="p">(</span>
+        <span class="n">pet_4d_img</span><span class="p">,</span>
+        <span class="n">mask_img</span><span class="p">,</span>
+        <span class="n">ks</span><span class="p">,</span>
+        <span class="n">mid_times</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">num_cpus</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">random_seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+        <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Step 1. From all PET data, find a vascular cluster.</span>
+
+<span class="sd">    Loop over all values for k in ks, looking for clusters that</span>
+<span class="sd">    exhibit vascular-like properties. Return the best possible</span>
+<span class="sd">    cluster.</span>
+
+<span class="sd">    :param ndarray pet_4d_img: Nifti with 3D Array of timeseries, 4D overall</span>
+<span class="sd">    :param ndarray mask_img: Nifti with 3D Array of bool to mask pet_4d_img</span>
+<span class="sd">    :param iterable ks: Iterable of integers, each used as a k in k-means</span>
+<span class="sd">    :param iterable mid_times: will be stored alongside activity in TACs</span>
+<span class="sd">    :param num_cpus: How many CPUs to deploy on multiprocessing</span>
+<span class="sd">    :param int verbose: Set non-zero to increase logging, higher is more</span>
+<span class="sd">    :param int random_seed: Allow setting the random seed, if desired</span>
+<span class="sd">    :param logging.logger logger: output comments here if available</span>
+
+<span class="sd">    :returns tuple: The best TAC, and all the TACs</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># TODO: the mask already IS the masked 4D data; we could just use it. Or we could redo these calculations on a proper boolean mask; Maybe just do it how we used to, but provide the original 4D for COM calculations</span>
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logger</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Setting up </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ks</span><span class="p">)</span><span class="si">}</span><span class="s2"> K-means values across </span><span class="si">{</span><span class="n">num_cpus</span><span class="si">}</span><span class="s2"> cpus.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Do k-means clustering of timeseries for many values of k</span>
+    <span class="c1"># from Matlab vascClust.m:112:158</span>
+    <span class="n">pre_k_timestamp</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="c1"># For step one, there&#39;s no mask, just the whole image.</span>
+    <span class="c1"># For step two, we mask in only the step one data.</span>
+
+    <span class="n">list_of_args</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="c1"># We have a full image and a mask, cluster with masked data</span>
+    <span class="k">if</span> <span class="n">mask_img</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">clusterable_data</span> <span class="o">=</span> <span class="n">flatten_4d_to_2d</span><span class="p">(</span><span class="n">pet_4d_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">(),</span> <span class="n">zxy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;masking </span><span class="si">{</span><span class="n">pet_4d_img</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2"> PET data by </span><span class="si">{</span><span class="n">mask_img</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2"> mask&quot;</span><span class="p">)</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">flatten_4d_to_2d</span><span class="p">(</span><span class="n">mask_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">),</span> <span class="n">zxy</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="n">pet_2d_data</span> <span class="o">=</span> <span class="n">flatten_4d_to_2d</span><span class="p">(</span><span class="n">pet_4d_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">(),</span> <span class="n">zxy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">best_centroid_masked_data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">pet_2d_data</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+        <span class="n">best_centroid_masked_data</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">=</span> <span class="n">pet_2d_data</span><span class="p">[</span><span class="n">mask</span><span class="p">,</span> <span class="p">:]</span>
+        <span class="n">img_to_cluster</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">nifti1</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span>
+            <span class="n">unflatten_2d_to_4d</span><span class="p">(</span>
+                <span class="n">best_centroid_masked_data</span><span class="p">,</span>
+                <span class="n">pet_4d_img</span><span class="o">.</span><span class="n">shape</span>
+            <span class="p">),</span>
+            <span class="n">affine</span><span class="o">=</span><span class="n">pet_4d_img</span><span class="o">.</span><span class="n">affine</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">clusterable_data</span> <span class="o">=</span> <span class="n">flatten_4d_to_2d</span><span class="p">(</span>
+            <span class="n">img_to_cluster</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">(),</span> <span class="n">zxy</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="c1"># Run each tuple of arguments in a separate process to save time.</span>
+    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">ks</span><span class="p">:</span>
+        <span class="n">list_of_args</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">(</span><span class="sa">f</span><span class="s2">&quot;k </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">clusterable_data</span><span class="p">,</span> <span class="n">random_seed</span><span class="p">,</span> <span class="n">verbose</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="n">k_means_results</span> <span class="o">=</span> <span class="n">run_in_mp_queue</span><span class="p">(</span>
+        <span class="n">k_means_worker</span><span class="p">,</span> <span class="n">list_of_args</span><span class="p">,</span> <span class="n">num_cpus</span><span class="p">,</span> <span class="n">logger</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Calculate underlying image&#39;s center of mass for all clusters</span>
+    <span class="n">pet_mean_img</span> <span class="o">=</span> <span class="n">nil</span><span class="o">.</span><span class="n">image</span><span class="o">.</span><span class="n">mean_img</span><span class="p">(</span><span class="n">pet_4d_img</span><span class="p">,</span> <span class="n">copy_header</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">pet_vox_com</span> <span class="o">=</span> <span class="n">center_of_mass</span><span class="p">(</span><span class="n">pet_mean_img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">())</span>
+    <span class="n">pet_world_com</span> <span class="o">=</span> <span class="n">affines</span><span class="o">.</span><span class="n">apply_affine</span><span class="p">(</span><span class="n">pet_mean_img</span><span class="o">.</span><span class="n">affine</span><span class="p">,</span> <span class="n">pet_vox_com</span><span class="p">)</span>
+
+    <span class="c1"># Retrieve and organize k-means results</span>
+    <span class="n">k_means_fits</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">centroids</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">kmeans_result</span> <span class="ow">in</span> <span class="n">k_means_results</span><span class="p">:</span>
+        <span class="n">k</span> <span class="o">=</span> <span class="n">kmeans_result</span><span class="p">[</span><span class="s1">&#39;k&#39;</span><span class="p">]</span>
+        <span class="n">k_means_fits</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">kmeans_result</span><span class="p">[</span><span class="s1">&#39;k_means&#39;</span><span class="p">]</span>
+
+        <span class="c1"># Go through clusters, creating a centroid object for each one.</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">k</span><span class="p">):</span>
+            <span class="n">cc</span> <span class="o">=</span> <span class="n">kmeans_result</span><span class="p">[</span><span class="s1">&#39;k_means&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">cluster_centers_</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+            <span class="n">this_centroid</span> <span class="o">=</span> <span class="n">Centroid</span><span class="p">(</span>
+                <span class="n">activity</span><span class="o">=</span><span class="n">cc</span><span class="p">,</span>
+                <span class="n">timepoints</span><span class="o">=</span><span class="n">mid_times</span><span class="p">,</span>
+                <span class="n">label</span><span class="o">=</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>  <span class="c1"># should be non-zero as zero indicates background</span>
+                <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">,</span>
+                <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;centroid </span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="n">source</span><span class="o">=</span><span class="s2">&quot;k-means&quot;</span><span class="p">,</span>
+                <span class="n">original_shape</span><span class="o">=</span><span class="n">pet_4d_img</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span>
+                <span class="n">original_affine</span><span class="o">=</span><span class="n">pet_4d_img</span><span class="o">.</span><span class="n">affine</span><span class="p">,</span>
+                <span class="n">voxel_count</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">kmeans_result</span><span class="p">[</span><span class="s1">&#39;k_means&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">labels_</span> <span class="o">==</span> <span class="n">i</span><span class="p">),</span>
+                <span class="n">voxels_in_img</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">kmeans_result</span><span class="p">[</span><span class="s1">&#39;k_means&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">labels_</span><span class="p">),</span>
+                <span class="c1"># labels=kmeans_result[&#39;k_means&#39;].labels_ + 1,</span>
+                <span class="c1"># blob_count=len(blob_ids),</span>
+                <span class="c1"># voxels_per_blob=np.mean(voxel_counts),</span>
+            <span class="p">)</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;likely_noise&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">likely_noise</span><span class="p">(</span><span class="n">this_centroid</span><span class="p">)</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;likely_irreversible&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">likely_irreversible</span><span class="p">(</span><span class="n">this_centroid</span><span class="p">)</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;likely_irreversible_linear&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">likely_irreversible_linear</span><span class="p">(</span><span class="n">this_centroid</span><span class="p">)</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;likely_background&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">likely_background</span><span class="p">(</span><span class="n">this_centroid</span><span class="p">)</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;likely_vascular&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">likely_vascular</span><span class="p">(</span><span class="n">this_centroid</span><span class="p">)</span>
+
+            <span class="c1"># Add confetti score feature</span>
+            <span class="n">mask_3d</span> <span class="o">=</span> <span class="n">reshape_labels_to_3d</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">kmeans_result</span><span class="p">[</span><span class="s1">&#39;k_means&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">labels_</span> <span class="o">==</span> <span class="n">i</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">),</span>
+                <span class="n">pet_mean_img</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span>
+            <span class="p">)</span>  <span class="c1"># TODO: Cache the 3D and 2D versions of this some place to avoid reordering them. This takes way too long, especially in debug!</span>
+            <span class="n">confetti_dict</span> <span class="o">=</span> <span class="n">calculate_confetti_score</span><span class="p">(</span>
+                <span class="n">mask_3d</span><span class="p">,</span> <span class="n">pet_mean_img</span>
+            <span class="p">)</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;confetti_data&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">confetti_dict</span><span class="p">[</span><span class="s1">&#39;data&#39;</span><span class="p">]</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;confetti_score&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">confetti_dict</span><span class="p">[</span><span class="s1">&#39;score&#39;</span><span class="p">]</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;likely_confetti&#39;</span><span class="p">]</span> <span class="o">=</span> \
+                <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;confetti_score&#39;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
+
+            <span class="c1"># Add centroid and underlying image&#39;s center of mass as features</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;pet_com_x&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">pet_world_com</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;pet_com_y&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">pet_world_com</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;pet_com_z&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">pet_world_com</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+            <span class="n">vox_com</span> <span class="o">=</span> <span class="n">center_of_mass</span><span class="p">(</span><span class="n">mask_3d</span><span class="p">)</span>
+            <span class="n">world_com</span> <span class="o">=</span> <span class="n">affines</span><span class="o">.</span><span class="n">apply_affine</span><span class="p">(</span><span class="n">pet_mean_img</span><span class="o">.</span><span class="n">affine</span><span class="p">,</span> <span class="n">vox_com</span><span class="p">)</span>
+            <span class="n">diff_com</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">subtract</span><span class="p">(</span><span class="n">world_com</span><span class="p">,</span> <span class="n">pet_world_com</span><span class="p">)</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;com_x&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">world_com</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;com_y&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">world_com</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;com_z&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">world_com</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;com_shift_x&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">diff_com</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;com_shift_y&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">diff_com</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;com_shift_z&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">diff_com</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+            <span class="n">this_centroid</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">&quot;com_shift&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">distance</span><span class="o">.</span><span class="n">euclidean</span><span class="p">(</span>
+                <span class="n">pet_world_com</span><span class="p">,</span> <span class="n">world_com</span>
+            <span class="p">)</span>
+
+            <span class="c1"># If used, clear the huge labels matrix to avoid duplicating info</span>
+            <span class="c1"># this_centroid.labels = None</span>
+
+            <span class="n">centroids</span><span class="p">[(</span><span class="n">k</span><span class="p">,</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)]</span> <span class="o">=</span> <span class="n">this_centroid</span>
+
+        <span class="c1"># Rather than logging them out of order, we pool all messages from</span>
+        <span class="c1"># a given k, hold them, and we emit them all in one chunk here.</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; - K-Means for </span><span class="si">{</span><span class="n">kmeans_result</span><span class="p">[</span><span class="s1">&#39;k&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> complete.&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">kmeans_result</span><span class="p">[</span><span class="s1">&#39;log_messages&#39;</span><span class="p">]:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+
+    <span class="n">post_k_timestamp</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;All </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ks</span><span class="p">)</span><span class="si">}</span><span class="s2"> k-means finished in &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">post_k_timestamp</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">pre_k_timestamp</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">centroids</span><span class="p">,</span> <span class="n">k_means_fits</span></div>
+
+
+
+<div class="viewcode-block" id="label_best_centroid">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.label_best_centroid">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">label_best_centroid</span><span class="p">(</span><span class="n">centroids</span><span class="p">,</span> <span class="n">best_label</span><span class="o">=</span><span class="s2">&quot;best_overall&quot;</span><span class="p">,</span> <span class="n">keep_confetti</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; From a list of centroids, go through and label the best. &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span>
+
+    <span class="c1"># This should be a list, but handle a dict, too</span>
+    <span class="n">centroids</span> <span class="o">=</span> <span class="n">centroids</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">centroids</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">centroids</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">keep_confetti</span><span class="p">:</span>
+        <span class="n">centroids</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;likely_confetti&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+        <span class="p">]</span>
+
+    <span class="n">best_centroid</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">best_label</span> <span class="o">==</span> <span class="s1">&#39;best_in_k&#39;</span><span class="p">:</span>
+        <span class="c1"># Select the &#39;best&#39; from among all vascular centroids.</span>
+        <span class="c1"># Do this by finding the earliest peak, then among centroids</span>
+        <span class="c1"># peaking there, find the highest. &quot;highest-of-earliest&quot;</span>
+        <span class="n">peak_idxs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">c</span><span class="o">.</span><span class="n">peak_index</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span><span class="p">])</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">peak_idxs</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">earliest_peak_idxs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">peak_idxs</span> <span class="o">==</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">peak_idxs</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">highest_early_peak_idx</span> <span class="o">=</span> <span class="n">earliest_peak_idxs</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">([</span>
+                <span class="n">centroids</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">peak_value</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">earliest_peak_idxs</span>
+            <span class="p">])]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+
+        <span class="c1"># We once tried &quot;earliest-of-highest&quot;, but it didn&#39;t work as well.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        peak_vals = np.array([c.peak_value for c in centroids])</span>
+<span class="sd">        highest_peak_idxs = np.where(peak_vals == np.max(peak_vals))[0]</span>
+<span class="sd">        earliest_high_peak_idx = highest_peak_idxs[np.argmin([</span>
+<span class="sd">            centroids[i].peak_value for i in highest_peak_idxs</span>
+<span class="sd">        ])]</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+
+        <span class="n">best_centroid</span> <span class="o">=</span> <span class="n">centroids</span><span class="p">[</span><span class="n">highest_early_peak_idx</span><span class="p">]</span>
+        <span class="n">best_centroid</span><span class="o">.</span><span class="n">best_in_k</span> <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="k">elif</span> <span class="n">best_label</span> <span class="o">==</span> <span class="s1">&#39;best_overall&#39;</span><span class="p">:</span>
+        <span class="c1"># Do an additional filter on &#39;likely_vascular&#39; criteria</span>
+        <span class="c1"># to exclude peaks later than 10 minutes, a very conservative threshold</span>
+        <span class="n">early_peaking_centroids</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">time_units</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;s&quot;</span><span class="p">):</span>
+                <span class="n">time_threshold</span> <span class="o">=</span> <span class="mi">600</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">time_threshold</span> <span class="o">=</span> <span class="mi">10</span>
+            <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">peak_index</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">time_threshold</span><span class="p">:</span>
+                <span class="n">early_peaking_centroids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Centroid </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> excluded for peaking too late &quot;</span>
+                            <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">activity</span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">peak_index</span><span class="p">]</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2"> @ &quot;</span>
+                            <span class="sa">f</span><span class="s2">&quot;t=</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">peak_index</span><span class="p">]</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2"> c.time_units)&quot;</span><span class="p">)</span>
+        <span class="n">top_indices</span><span class="p">,</span> <span class="n">top_frequencies</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span>
+            <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">peak_index</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">early_peaking_centroids</span><span class="p">],</span>
+            <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;Selecting best centroid of all best-in-k centroids:&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">ti</span><span class="p">,</span> <span class="n">tf</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">top_indices</span><span class="p">,</span> <span class="n">top_frequencies</span><span class="p">):</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">tf</span><span class="si">}</span><span class="s2"> clusters peaked at index </span><span class="si">{</span><span class="n">ti</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="c1"># This is the most likely time point to have the best vascular peak,</span>
+        <span class="c1"># but it is only about 90% accurate in our tests. So we&#39;ll also consider</span>
+        <span class="c1"># the next time point, but only if it has both a higher peak than our</span>
+        <span class="c1"># current best centroid and a more spatially concise clustering.</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">top_frequencies</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="c1"># We were passed an empty list for centroids</span>
+            <span class="c1"># Maybe later, we could allow overriding clusters to loosen thresholds.</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;None of the </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">centroids</span><span class="p">)</span><span class="si">}</span><span class="s2"> clusters appear &quot;</span>
+                            <span class="s2">&quot;vascular. There&#39;s nothing more to be done.&quot;</span><span class="p">)</span>
+        <span class="n">best_centroid_idx</span> <span class="o">=</span> <span class="n">top_indices</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">top_frequencies</span><span class="p">)]</span>
+
+        <span class="c1"># Make a list of best-in-k centroids that peak at the same,</span>
+        <span class="c1"># most common, time point</span>
+        <span class="n">centroids_with_best_idx</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span> <span class="k">if</span> <span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">==</span> <span class="n">best_centroid_idx</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="c1"># Of those centroids peaking together, which one peaks highest?</span>
+        <span class="n">best_centroid</span> <span class="o">=</span> <span class="n">centroids_with_best_idx</span><span class="p">[</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">([</span><span class="n">c</span><span class="o">.</span><span class="n">peak_value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids_with_best_idx</span><span class="p">])</span>
+        <span class="p">]</span>
+        <span class="n">best_centroid</span><span class="o">.</span><span class="n">best_overall</span> <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="k">return</span> <span class="n">best_centroid</span></div>
+
+
+
+<div class="viewcode-block" id="find_vascular_centroids">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.find_vascular_centroids">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_vascular_centroids</span><span class="p">(</span>
+        <span class="n">pet_4d_img</span><span class="p">,</span>
+        <span class="n">mask_img</span><span class="p">,</span>
+        <span class="n">ks</span><span class="p">,</span>
+        <span class="n">step</span><span class="p">,</span>
+        <span class="n">mid_times</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">num_cpus</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="n">keep_confetti</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; From PET data, find a vascular cluster.</span>
+
+<span class="sd">    Loop over all values for k in ks, looking for k-means clusters that</span>
+<span class="sd">    exhibit vascular-like properties. Return the best possible</span>
+<span class="sd">    cluster.</span>
+
+<span class="sd">    :param ndarray pet_4d_img: Nifti with 3D array of timeseries, 4D overall</span>
+<span class="sd">    :param ndarray mask_img: Nifti with 3D array of zero/non-zero values</span>
+<span class="sd">    :param iterable ks: Iterable of integers, each used as a k in k-means</span>
+<span class="sd">    :param int step: Which step of k-means, used for labeling centroids.</span>
+<span class="sd">    :param iterable mid_times: will be stored alongside activity in TACs</span>
+<span class="sd">    :param int num_cpus: how many processes to use on finding centroids</span>
+<span class="sd">    :param bool keep_confetti: Whether to keep the confetti-like clusters</span>
+<span class="sd">    :param int verbose: Set non-zero to increase logging, higher is more</span>
+<span class="sd">    :param logging.logger logger: output comments here if available</span>
+
+<span class="sd">    :returns tuple: The best TAC, and all the TACs</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logger</span>
+
+    <span class="c1"># Run k-means, and label centroids with features.</span>
+    <span class="n">centroids</span><span class="p">,</span> <span class="n">k_means_fits</span> <span class="o">=</span> <span class="n">find_centroids</span><span class="p">(</span>
+        <span class="n">pet_4d_img</span><span class="p">,</span>
+        <span class="n">mask_img</span><span class="p">,</span>
+        <span class="n">ks</span><span class="p">,</span>
+        <span class="n">mid_times</span><span class="o">=</span><span class="n">mid_times</span><span class="p">,</span>
+        <span class="n">num_cpus</span><span class="o">=</span><span class="n">num_cpus</span><span class="p">,</span>
+        <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">ks</span><span class="p">:</span>
+        <span class="c1"># Split all centroids into vascular and other, for this value of k</span>
+        <span class="n">vascular_centroids</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">other_centroids</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">centroid</span> <span class="ow">in</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">k</span> <span class="o">==</span> <span class="n">k</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="n">centroid</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;likely_vascular&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+                <span class="c1"># if (keep_confetti or</span>
+                <span class="c1">#         centroid.features.get(&#39;confetti_score&#39;, 0.0) &lt;= 0.0</span>
+                <span class="c1"># ):</span>
+                <span class="n">vascular_centroids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">centroid</span><span class="p">)</span>
+                <span class="c1"># else:</span>
+                <span class="c1">#     other_centroids.append(centroid)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">other_centroids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">centroid</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">vc</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">):</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">vc</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">vc</span><span class="o">.</span><span class="n">k</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">vc</span><span class="o">.</span><span class="n">peak_value</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2"> at </span><span class="si">{</span><span class="n">vc</span><span class="o">.</span><span class="n">peak_index</span><span class="si">}</span><span class="s2"> &quot;</span>
+                         <span class="sa">f</span><span class="s2">&quot;(confetti score: </span><span class="si">{</span><span class="n">vc</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;confetti_score&#39;</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">)</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Label the top candidate for a vascular cluster from this k value.</span>
+        <span class="c1"># Higher initial values are more indicative of arterial signal,</span>
+        <span class="c1"># which is preferable to venous</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">top_c</span> <span class="o">=</span> <span class="n">label_best_centroid</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">,</span> <span class="s1">&#39;best_in_k&#39;</span><span class="p">,</span> <span class="n">keep_confetti</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">top_c</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                    <span class="s2">&quot;  Early centroid [</span><span class="si">{}</span><span class="s2">/</span><span class="si">{}</span><span class="s2">] has peak of </span><span class="si">{:0.3f}</span><span class="s2"> at t </span><span class="si">{}</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                        <span class="n">top_c</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">top_c</span><span class="o">.</span><span class="n">k</span><span class="p">,</span> <span class="n">top_c</span><span class="o">.</span><span class="n">peak_value</span><span class="p">,</span> <span class="n">top_c</span><span class="o">.</span><span class="n">peak_index</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;  Vascular centroids were all confetti-like.&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span> <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  No vascular centroids found for k=</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+        <span class="n">plural_string</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">&quot;s&quot;</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;  found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">)</span><span class="si">}</span><span class="s2"> potential vascular&quot;</span>
+            <span class="sa">f</span><span class="s2">&quot; cluster</span><span class="si">{</span><span class="n">plural_string</span><span class="si">}</span><span class="s2"> with k=</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">.&quot;</span>
+        <span class="p">)</span>
+
+    <span class="c1"># Which cluster-centroid timeseries has the highest peak?</span>
+    <span class="c1"># And where is that peak?</span>
+    <span class="c1"># from Matlab vascClust.m:160:174</span>
+    <span class="n">best_in_k_centroids</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">best_in_k</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">best_in_k_centroids</span><span class="p">:</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Best step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="c1"># The first pass of label_best_centroid for &#39;best_in_k&#39;</span>
+    <span class="c1"># already filtered by confetti as appropriate for step and arguments.</span>
+    <span class="c1"># Here we can just pick the best of them.</span>
+    <span class="n">very_top_c</span> <span class="o">=</span> <span class="n">label_best_centroid</span><span class="p">(</span>
+        <span class="n">best_in_k_centroids</span><span class="p">,</span> <span class="s1">&#39;best_overall&#39;</span><span class="p">,</span> <span class="n">keep_confetti</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">very_top_c</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;  From </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">best_in_k_centroids</span><span class="p">)</span><span class="si">}</span><span class="s2"> best-in-k options, &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;selected centroid [</span><span class="si">{</span><span class="n">very_top_c</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">very_top_c</span><span class="o">.</span><span class="n">k</span><span class="si">}</span><span class="s2">] has peak of &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">very_top_c</span><span class="o">.</span><span class="n">peak_value</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2"> at t </span><span class="si">{</span><span class="n">very_top_c</span><span class="o">.</span><span class="n">peak_index</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;  Improbably, all best-in-k centroids were confetti-like.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Return a list of all centroids, with the best labelled as such.</span>
+    <span class="k">return</span> <span class="n">centroids</span><span class="p">,</span> <span class="n">k_means_fits</span></div>
+
+
+
+<div class="viewcode-block" id="build_similarity">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.build_similarity">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_similarity</span><span class="p">(</span><span class="n">centroids</span><span class="p">,</span> <span class="n">order_by</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Calculate Dice similarity between centroids</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">num_dices_calculated</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">num_dices_duped</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">num_diagonals</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">mat_len</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">centroids</span><span class="p">)</span>
+    <span class="n">dice_matrix</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">mat_len</span><span class="p">,</span> <span class="n">mat_len</span><span class="p">))</span> <span class="o">*</span> <span class="mf">100.0</span>
+    <span class="n">row_index</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="n">col_index</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">k1</span><span class="p">,</span> <span class="n">c1</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">centroids</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">k</span> <span class="k">if</span> <span class="n">order_by</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">order_by</span><span class="p">))):</span>
+        <span class="n">row_index</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">c1</span><span class="o">.</span><span class="n">label</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">c1</span><span class="o">.</span><span class="n">k</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="p">(</span><span class="n">k2</span><span class="p">,</span> <span class="n">c2</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">centroids</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">k</span> <span class="k">if</span> <span class="n">order_by</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">order_by</span><span class="p">))):</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">col_index</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">c2</span><span class="o">.</span><span class="n">label</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">c2</span><span class="o">.</span><span class="n">k</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">c1</span><span class="p">)</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">c2</span><span class="p">):</span>
+                <span class="n">dice_matrix</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+                <span class="n">num_diagonals</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">elif</span> <span class="n">dice_matrix</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mf">99.0</span><span class="p">:</span>
+                <span class="n">dice_matrix</span><span class="p">[</span><span class="n">j</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">dice_matrix</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span>
+                <span class="n">num_dices_duped</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">elif</span> <span class="n">dice_matrix</span><span class="p">[</span><span class="n">j</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mf">99.0</span><span class="p">:</span>
+                <span class="n">dice_matrix</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">dice_matrix</span><span class="p">[</span><span class="n">j</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span>
+                <span class="n">num_dices_duped</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">dice_matrix</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">dice_coef</span><span class="p">(</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">c1</span><span class="o">.</span><span class="n">labels</span> <span class="o">==</span> <span class="n">c1</span><span class="o">.</span><span class="n">label</span><span class="p">),</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">c2</span><span class="o">.</span><span class="n">labels</span> <span class="o">==</span> <span class="n">c2</span><span class="o">.</span><span class="n">label</span><span class="p">),</span>
+                <span class="p">)</span>
+                <span class="n">dice_matrix</span><span class="p">[</span><span class="n">j</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">dice_matrix</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span>
+                <span class="n">num_dices_calculated</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="n">_msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Cluster similarity: calculated </span><span class="si">{</span><span class="n">num_dices_calculated</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> / &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">centroids</span><span class="p">)</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="mi">2</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">, duped </span><span class="si">{</span><span class="n">num_dices_duped</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">, &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">num_diagonals</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> diagonals.&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">_msg</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">_msg</span><span class="p">)</span>
+
+    <span class="c1"># No 100&#39;s should be left, but clear them out just in case.</span>
+    <span class="n">dice_matrix</span><span class="p">[</span><span class="n">dice_matrix</span> <span class="o">&gt;</span> <span class="mf">1.0</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">dice_matrix</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">row_index</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">col_index</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="consider_alternate_clusters">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.consider_alternate_clusters">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">consider_alternate_clusters</span><span class="p">(</span>
+        <span class="n">centroids</span><span class="p">,</span> <span class="n">k_means_fits</span><span class="p">,</span> <span class="n">source_4d_image</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; After selecting the best cluster, look again for a better alternate.</span>
+
+<span class="sd">        We probably have the best centroid, but if the next time point contains</span>
+<span class="sd">        a centroid with a higher value AND a more spatially concise clustering,</span>
+<span class="sd">        we should consider the runner-up time point a better bet. Even if that</span>
+<span class="sd">        centroid was not &#39;best_in_k&#39;, because &#39;best_in_k&#39; was also</span>
+<span class="sd">        restricted to this same earliest peak. We explicitly want to see</span>
+<span class="sd">        if the peak being too early caused us to miss a better option here.</span>
+
+<span class="sd">        :param dict centroids: List of centroids</span>
+<span class="sd">        :param list k_means_fits: List of fitted K-means calculations</span>
+<span class="sd">        :param Nifti1Image source_4d_image: The image used to compute the KMeans</span>
+<span class="sd">        :param int verbose: How verbose should we be with our output?</span>
+<span class="sd">        :param logger: Logger instance</span>
+<span class="sd">        :return: True if we changed the best cluster, False otherwise</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logger</span>
+    <span class="n">html_lines</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+
+    <span class="c1"># Before beginning, locate the current selection of &quot;best&quot; centroid.</span>
+    <span class="c1"># While doing this, count vascular centroids for a narrative report.</span>
+    <span class="n">first_choice_centroid</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">alt_centroid</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">vascular_centroids</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="n">num_vascular_total</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">num_vascular_per_k</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;likely_vascular&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+            <span class="n">vascular_centroids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+            <span class="n">num_vascular_total</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">k</span> <span class="ow">in</span> <span class="n">num_vascular_per_k</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+                <span class="n">num_vascular_per_k</span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">k</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">num_vascular_per_k</span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">original_shape</span> <span class="o">=</span> <span class="n">source_4d_image</span><span class="o">.</span><span class="n">shape</span>
+        <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">best_overall</span><span class="p">:</span>
+            <span class="n">first_choice_centroid</span> <span class="o">=</span> <span class="n">c</span>
+    <span class="k">if</span> <span class="n">first_choice_centroid</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;No centroid is selected as &#39;best&#39;.&quot;</span><span class="p">)</span>
+
+    <span class="n">html_lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Overall, </span><span class="si">{</span><span class="n">num_vascular_total</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">centroids</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;centroids are likely to be vascular.&quot;</span><span class="p">)</span>
+    <span class="n">html_lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;There are &quot;</span> <span class="o">+</span> <span class="s2">&quot;, &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2"> from k=</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">num_vascular_per_k</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+    <span class="p">])</span> <span class="o">+</span> <span class="s2">&quot;.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Figure out how many alternatives we really have to choose from,</span>
+    <span class="c1"># and report the narrative. We don&#39;t do anything with it, yet.</span>
+    <span class="k">for</span> <span class="n">delay</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="p">):</span>
+        <span class="n">html_table</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">peak_idx</span> <span class="o">=</span> <span class="n">first_choice_centroid</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">+</span> <span class="n">delay</span>
+        <span class="n">peak_t</span> <span class="o">=</span> <span class="n">first_choice_centroid</span><span class="o">.</span><span class="n">timepoints</span><span class="p">[</span><span class="n">peak_idx</span><span class="p">]</span>
+        <span class="n">centroids_at_peak</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">vascular_centroids</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">==</span> <span class="n">peak_idx</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">centroids_at_peak</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="c1"># Hopefully, this will prevent extra empty tables for step two.</span>
+            <span class="k">break</span>
+        <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">centroids_at_peak</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">plural_str</span><span class="p">,</span> <span class="n">conj_str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="s2">&quot;s&quot;</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">plural_str</span><span class="p">,</span> <span class="n">conj_str</span> <span class="o">=</span> <span class="s2">&quot;s&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&lt;table&gt;&quot;</span><span class="p">)</span>
+        <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&lt;thead&gt;&quot;</span><span class="p">)</span>
+        <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;&lt;tr&gt;&lt;th colspan=</span><span class="se">\&quot;</span><span class="s2">9</span><span class="se">\&quot;</span><span class="s2">&gt;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">centroids_at_peak</span><span class="p">)</span><span class="si">}</span><span class="s2"> &quot;</span>
+                          <span class="sa">f</span><span class="s2">&quot;centroid</span><span class="si">{</span><span class="n">plural_str</span><span class="si">}</span><span class="s2"> peak</span><span class="si">{</span><span class="n">conj_str</span><span class="si">}</span><span class="s2"> at index &quot;</span>
+                          <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">peak_idx</span><span class="si">}</span><span class="s2"> (best + </span><span class="si">{</span><span class="n">delay</span><span class="si">}</span><span class="s2">, t = </span><span class="si">{</span><span class="n">peak_t</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2">)&quot;</span>
+                          <span class="s2">&quot;&lt;/th&gt;&lt;/tr&gt;&quot;</span><span class="p">)</span>
+        <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="s2">&quot;&lt;tr&gt;&quot;</span>
+            <span class="s2">&quot;&lt;th&gt;Cluster&lt;/th&gt;&quot;</span>
+            <span class="s2">&quot;&lt;th&gt;Peak&lt;/th&gt;&quot;</span>
+            <span class="s2">&quot;&lt;th&gt;Stability across Ks&lt;/th&gt;&quot;</span>
+            <span class="s2">&quot;&lt;th&gt;Clusters with &gt;50</span><span class="si">% o</span><span class="s2">verlap&lt;/th&gt;&quot;</span>
+            <span class="s2">&quot;&lt;th&gt;Similarity to best&lt;/th&gt;&quot;</span>
+            <span class="s2">&quot;&lt;th&gt;Neck noise&lt;/th&gt;&quot;</span>
+            <span class="s2">&quot;&lt;th&gt;Sparsity&lt;/th&gt;&quot;</span>
+            <span class="s2">&quot;&lt;th&gt;Voxels&lt;/th&gt;&quot;</span>
+            <span class="s2">&quot;&lt;th&gt;Notes&lt;/th&gt;&quot;</span>
+            <span class="s2">&quot;&lt;/tr&gt;&quot;</span>
+        <span class="p">)</span>
+        <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&lt;/thead&gt;&quot;</span><span class="p">)</span>
+        <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&lt;tbody&gt;&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span>
+                <span class="n">centroids_at_peak</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pv</span><span class="p">:</span> <span class="n">pv</span><span class="o">.</span><span class="n">peak_value</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">):</span>
+            <span class="n">stability_str</span> <span class="o">=</span> <span class="s2">&quot;n/a&quot;</span>
+            <span class="k">if</span> <span class="s1">&#39;stability&#39;</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">:</span>
+                <span class="n">stability_str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;stability&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">0.1%</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">overlap_str</span> <span class="o">=</span> <span class="s2">&quot;n/a&quot;</span>
+            <span class="k">if</span> <span class="s1">&#39;overlapping&#39;</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">:</span>
+                <span class="n">overlap_str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;overlapping&#39;</span><span class="p">])</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">match_best_str</span> <span class="o">=</span> <span class="s2">&quot;n/a&quot;</span>
+            <span class="k">if</span> <span class="s1">&#39;matches_best&#39;</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">:</span>
+                <span class="n">match_best_str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;matches_best&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">0.1%</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">inf_weighted_score_str</span> <span class="o">=</span> <span class="s2">&quot;n/a&quot;</span>
+            <span class="k">if</span> <span class="s1">&#39;inf_weighted_score&#39;</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">:</span>
+                <span class="n">inf_weighted_score_str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;inf_weighted_score&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">0.2f</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">reduced_str</span> <span class="o">=</span> <span class="s2">&quot;Δ&quot;</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">source</span> <span class="o">==</span> <span class="s2">&quot;sparsity reduction&quot;</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
+            <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">&quot;&lt;tr&gt;&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;&lt;td&gt;</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">label</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">k</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">&lt;/td&gt;&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;&lt;td&gt;</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">peak_value</span><span class="si">:</span><span class="s2">0.4f</span><span class="si">}</span><span class="s2">&lt;/td&gt;&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;&lt;td&gt;</span><span class="si">{</span><span class="n">stability_str</span><span class="si">}</span><span class="s2">&lt;/td&gt;&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;&lt;td&gt;</span><span class="si">{</span><span class="n">overlap_str</span><span class="si">}</span><span class="s2">&lt;/td&gt;&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;&lt;td&gt;</span><span class="si">{</span><span class="n">match_best_str</span><span class="si">}</span><span class="s2">&lt;/td&gt;&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;&lt;td&gt;</span><span class="si">{</span><span class="n">inf_weighted_score_str</span><span class="si">}</span><span class="s2">&lt;/td&gt;&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;&lt;td&gt;</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">sparsity</span><span class="si">}</span><span class="s2">&lt;/td&gt;&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;&lt;td&gt;</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">voxel_count</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">&lt;/td&gt;&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;&lt;td&gt;</span><span class="si">{</span><span class="s1">&#39;*&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">c</span><span class="o">.</span><span class="n">best_in_k</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="si">}</span><span class="s2">&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;+&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">c</span><span class="o">.</span><span class="n">best_overall</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="si">}{</span><span class="n">reduced_str</span><span class="si">}</span><span class="s2">&lt;/td&gt;&quot;</span>
+                <span class="s2">&quot;&lt;/tr&gt;&quot;</span>
+            <span class="p">)</span>
+        <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&lt;/tbody&gt;&quot;</span><span class="p">)</span>
+        <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&lt;tfoot&gt;&quot;</span><span class="p">)</span>
+        <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&lt;tr&gt;&lt;th colspan=</span><span class="se">\&quot;</span><span class="s2">9</span><span class="se">\&quot;</span><span class="s2">&gt;* indicates best-of-k; &quot;</span>
+                          <span class="s2">&quot;+ indicates best-overall; &quot;</span>
+                          <span class="s2">&quot;Δ indicates sparsity-reduction.&lt;br /&gt;&quot;</span>
+                          <span class="s2">&quot;&#39;Similarity to best&#39; indicates how similar a &quot;</span>
+                          <span class="s2">&quot;given cluster is to the best clusters from other&quot;</span>
+                          <span class="s2">&quot; ks.&lt;/th&gt;&lt;/tr&gt;&quot;</span><span class="p">)</span>
+        <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&lt;/tfoot&gt;&quot;</span><span class="p">)</span>
+        <span class="n">html_table</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&lt;/table&gt;&quot;</span><span class="p">)</span>
+        <span class="n">html_lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">html_table</span><span class="p">))</span>
+
+    <span class="c1"># The best centroid has the highest peak out of all centroids peaking</span>
+    <span class="c1"># at the same, earliest time. For candidates to replace it,</span>
+    <span class="c1"># only consider peaks at one time point later.</span>
+    <span class="n">centroids_with_alt_idx</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">vascular_centroids</span>
+        <span class="k">if</span> <span class="p">((</span><span class="n">c</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">==</span> <span class="n">first_choice_centroid</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&amp;</span>
+            <span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">&#39;likely_vascular&#39;</span><span class="p">]))</span>
+    <span class="p">]</span>
+
+    <span class="c1"># Of those centroids peaking together, which one peaks highest?</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">centroids_with_alt_idx</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">alt_centroid</span> <span class="o">=</span> <span class="n">centroids_with_alt_idx</span><span class="p">[</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">([</span><span class="n">c</span><span class="o">.</span><span class="n">peak_value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids_with_alt_idx</span><span class="p">])</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="n">alt_centroid</span><span class="o">.</span><span class="n">peak_value</span> <span class="o">&gt;</span> <span class="n">first_choice_centroid</span><span class="o">.</span><span class="n">peak_value</span><span class="p">:</span>
+            <span class="c1"># For speed, we opted not to calculate spatial clustering on</span>
+            <span class="c1"># every cluster; but we must do this now if we want to compare them.</span>
+            <span class="k">if</span> <span class="n">alt_centroid</span><span class="o">.</span><span class="n">blob_count</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">labels</span> <span class="o">=</span> <span class="n">k_means_fits</span><span class="p">[</span><span class="n">alt_centroid</span><span class="o">.</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">labels_</span> <span class="o">+</span> <span class="mi">1</span>
+                <span class="n">alt_centroid</span><span class="o">.</span><span class="n">update_spatial_clusters</span><span class="p">(</span>
+                    <span class="n">labels</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="n">first_choice_centroid</span><span class="o">.</span><span class="n">blob_count</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">labels</span> <span class="o">=</span> <span class="n">k_means_fits</span><span class="p">[</span><span class="n">first_choice_centroid</span><span class="o">.</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">labels_</span> <span class="o">+</span> <span class="mi">1</span>
+                <span class="n">first_choice_centroid</span><span class="o">.</span><span class="n">update_spatial_clusters</span><span class="p">(</span>
+                    <span class="n">labels</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="n">alt_centroid</span><span class="o">.</span><span class="n">blob_count</span> <span class="o">&lt;</span> <span class="n">first_choice_centroid</span><span class="o">.</span><span class="n">blob_count</span><span class="p">:</span>
+                <span class="c1"># We have an alternate centroid with a higher peak and a</span>
+                <span class="c1"># less spatially sparse clustering. We will use it.</span>
+                <span class="n">html_lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="c1"># &quot;NOT REALLY IN THIS VERSION: &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;**Recommending an override:**&quot;</span>
+                    <span class="c1"># &quot;Overriding the cluster selection with an alternate!!&quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot; original best </span><span class="si">{</span><span class="n">first_choice_centroid</span><span class="o">.</span><span class="n">description</span><span class="p">()</span><span class="si">}</span><span class="s2">;&quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot; new best is </span><span class="si">{</span><span class="n">alt_centroid</span><span class="o">.</span><span class="n">description</span><span class="p">()</span><span class="si">}</span><span class="s2">.&quot;</span>
+                <span class="p">)</span>
+<span class="w">                </span><span class="sd">&quot;&quot;&quot; TODO: In this version, we don&#39;t actually override yet.</span>
+<span class="sd">                first_choice_centroid.name = &quot; &quot;.join([</span>
+<span class="sd">                    &quot;Original&quot;, first_choice_centroid.name,</span>
+<span class="sd">                ])</span>
+<span class="sd">                first_choice_centroid.best_overall = False</span>
+<span class="sd">                alt_centroid.name = &quot; &quot;.join([</span>
+<span class="sd">                    &quot;Best by override.&quot;, alt_centroid.name,</span>
+<span class="sd">                ])</span>
+<span class="sd">                alt_centroid.best_overall = True</span>
+<span class="sd">                &quot;&quot;&quot;</span>
+                <span class="k">return</span> <span class="n">alt_centroid</span><span class="p">,</span> <span class="n">html_lines</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;An alternate, </span><span class="si">{</span><span class="n">alt_centroid</span><span class="o">.</span><span class="n">description</span><span class="p">()</span><span class="si">}</span><span class="s2">, &quot;</span>
+                            <span class="s2">&quot;was considered and dropped.&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;No alternate centroids had higher peaks.&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;No alternate centroids were considered.&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">html_lines</span></div>
+
+
+
+<div class="viewcode-block" id="find_peripheral_centroids">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.centroid_heuristics.html#stare_pet.starelib.centroid_heuristics.find_peripheral_centroids">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_peripheral_centroids</span><span class="p">(</span>
+        <span class="n">pet_4d_img</span><span class="p">,</span>
+        <span class="n">ks</span><span class="p">,</span>
+        <span class="n">num_cpus</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="n">mid_times</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Step 1. From all PET data, find a peripheral cluster.</span>
+
+<span class="sd">    Loop over all values for k in ks, looking for clusters that</span>
+<span class="sd">    exhibit peripheral-like properties. Return the best possible</span>
+<span class="sd">    cluster.</span>
+
+<span class="sd">    :param ndarray pet_4d_img: Nifti containing timeseries</span>
+<span class="sd">    :param iterable ks: Iterable of integers, each used as a k in k-means</span>
+<span class="sd">    :param int num_cpus: How many processes to use finding centroids</span>
+<span class="sd">    :param iterable mid_times: will be stored alongside activity in TACs</span>
+<span class="sd">    :param int verbose: Set non-zero to increase logging, higher is more</span>
+<span class="sd">    :param logging.logger logger: output comments here if available</span>
+
+<span class="sd">    :returns tuple: The best TAC, and all the TACs</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logger</span>
+
+    <span class="n">centroids</span><span class="p">,</span> <span class="n">k_means_fits</span> <span class="o">=</span> <span class="n">find_centroids</span><span class="p">(</span>
+        <span class="n">pet_4d_img</span><span class="p">,</span>
+        <span class="kc">None</span><span class="p">,</span>
+        <span class="n">ks</span><span class="p">,</span>
+        <span class="n">mid_times</span><span class="o">=</span><span class="n">mid_times</span><span class="p">,</span>
+        <span class="n">num_cpus</span><span class="o">=</span><span class="n">num_cpus</span><span class="p">,</span>
+        <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">ks</span><span class="p">:</span>
+        <span class="n">vascular_centroids</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">other_centroids</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">centroid</span> <span class="ow">in</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">k</span> <span class="o">==</span> <span class="n">k</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="n">centroid</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;likely_vascular&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+                <span class="n">vascular_centroids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">centroid</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">other_centroids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">centroid</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">vc</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">):</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">vc</span><span class="o">.</span><span class="n">peak_value</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2"> at </span><span class="si">{</span><span class="n">vc</span><span class="o">.</span><span class="n">peak_index</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Label the top candidate for a vascular cluster from this clustering.</span>
+        <span class="c1"># Higher initial values are more indicative of arterial signal,</span>
+        <span class="c1"># which is preferable to venous or sinus</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">peak_idxs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">c</span><span class="o">.</span><span class="n">peak_index</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">vascular_centroids</span><span class="p">])</span>
+            <span class="n">earliest_peak_idxs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">peak_idxs</span> <span class="o">==</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">peak_idxs</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">highest_early_peak_idx</span> <span class="o">=</span> <span class="n">earliest_peak_idxs</span><span class="p">[</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span>
+                    <span class="p">[</span><span class="n">vascular_centroids</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">peak_value</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span>
+                     <span class="n">earliest_peak_idxs</span><span class="p">]</span>
+                <span class="p">)</span>
+            <span class="p">]</span>
+            <span class="c1"># Label this centroid as best, at least for this value of k</span>
+            <span class="n">vascular_centroids</span><span class="p">[</span><span class="n">highest_early_peak_idx</span><span class="p">]</span><span class="o">.</span><span class="n">best_in_k</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                <span class="s2">&quot;  Best centroid [</span><span class="si">{}</span><span class="s2">] has peak of </span><span class="si">{:0.3f}</span><span class="s2"> at t idx </span><span class="si">{}</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                    <span class="n">vascular_centroids</span><span class="p">[</span><span class="n">highest_early_peak_idx</span><span class="p">]</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
+                    <span class="n">vascular_centroids</span><span class="p">[</span><span class="n">highest_early_peak_idx</span><span class="p">]</span><span class="o">.</span><span class="n">peak_value</span><span class="p">,</span>
+                    <span class="n">vascular_centroids</span><span class="p">[</span><span class="n">highest_early_peak_idx</span><span class="p">]</span><span class="o">.</span><span class="n">peak_index</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+
+        <span class="n">plural_string</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">&quot;s&quot;</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;  found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">vascular_centroids</span><span class="p">)</span><span class="si">}</span><span class="s2"> potential vascular&quot;</span>
+            <span class="sa">f</span><span class="s2">&quot; cluster</span><span class="si">{</span><span class="n">plural_string</span><span class="si">}</span><span class="s2"> with k=</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">.&quot;</span>
+        <span class="p">)</span>
+
+    <span class="c1"># Which cluster-centroid timeseries has the highest peak?</span>
+    <span class="c1"># And where is that peak?</span>
+    <span class="c1"># from Matlab vascClust.m:160:174</span>
+    <span class="n">best_in_k_centroids</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">best_in_k</span><span class="p">]</span>
+    <span class="n">top_indices</span><span class="p">,</span> <span class="n">top_frequencies</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">peak_index</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">best_in_k_centroids</span><span class="p">],</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
+    <span class="c1"># Which time point is most likely to have the highest value?</span>
+    <span class="n">best_centroid_idx</span> <span class="o">=</span> <span class="n">top_indices</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">top_frequencies</span><span class="p">)]</span>
+
+    <span class="c1"># Make a list of centroids that peak at the same, most common, time point</span>
+    <span class="n">centroids_with_best_idx</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">c</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+        <span class="k">if</span> <span class="p">((</span><span class="n">c</span><span class="o">.</span><span class="n">peak_index</span> <span class="o">==</span> <span class="n">best_centroid_idx</span><span class="p">)</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">best_in_k</span><span class="p">)</span>
+    <span class="p">]</span>
+    <span class="c1"># Of those centroids peaking together, which one peaks highest?</span>
+    <span class="n">best_centroid</span> <span class="o">=</span> <span class="n">centroids_with_best_idx</span><span class="p">[</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">([</span><span class="n">c</span><span class="o">.</span><span class="n">peak_value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centroids_with_best_idx</span><span class="p">])</span>
+    <span class="p">]</span>
+    <span class="c1"># Label the centroid with the highest peak value</span>
+    <span class="n">best_centroid</span><span class="o">.</span><span class="n">best_overall</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;The very best cluster is label </span><span class="si">{</span><span class="n">best_centroid</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;from k </span><span class="si">{</span><span class="n">best_centroid</span><span class="o">.</span><span class="n">k</span><span class="si">}</span><span class="s2">.&quot;</span>
+    <span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;It peaked at frame </span><span class="si">{</span><span class="n">best_centroid</span><span class="o">.</span><span class="n">peak_index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;to a value of </span><span class="si">{</span><span class="n">best_centroid</span><span class="o">.</span><span class="n">peak_value</span><span class="si">}</span><span class="s2">.&quot;</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Return a list of all centroids, with the best labelled as such.</span>
+    <span class="k">return</span> <span class="n">centroids</span><span class="p">,</span> <span class="n">k_means_fits</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

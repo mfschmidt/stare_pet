@@ -1,0 +1,30 @@
+stare\_pet.starelib.centroid\_heuristics
+========================================
+
+.. automodule:: stare_pet.starelib.centroid_heuristics
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      build_similarity
+      calculate_confetti_score
+      calculate_k_stability
+      calculate_old_confetti_score
+      calculate_spatial_info
+      consider_alternate_clusters
+      find_centroids
+      find_peripheral_centroids
+      find_vascular_centroids
+      k_means_worker
+      label_best_centroid
+      likely_background
+      likely_irreversible
+      likely_irreversible_linear
+      likely_noise
+      likely_peripheral
+      likely_vascular
+      spatial_info_worker
+      unused_calculate_sparsity
+   

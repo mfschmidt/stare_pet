@@ -1,0 +1,548 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.fitting_models &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.fitting_models</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for stare_pet.starelib.fitting_models</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">curve_fit</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.interpolate</span><span class="w"> </span><span class="kn">import</span> <span class="n">pchip_interpolate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.signal</span><span class="w"> </span><span class="kn">import</span> <span class="n">lfilter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimizeWarning</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.error</span><span class="w"> </span><span class="kn">import</span> <span class="n">failure_codes</span><span class="p">,</span> <span class="n">Failure</span><span class="p">,</span> <span class="n">FailureCollection</span>
+
+
+<div class="viewcode-block" id="root_mean_square">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fitting_models.html#stare_pet.starelib.fitting_models.root_mean_square">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">root_mean_square</span><span class="p">(</span><span class="n">actual</span><span class="p">,</span> <span class="n">predicted</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Return the RMS error between actual and predicted values.</span>
+
+<span class="sd">        :param ndarray actual: Measured values</span>
+<span class="sd">        :param ndarray predicted: Predicted or modeled values</span>
+<span class="sd">        :returns: Root sum of squared error</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">actual</span> <span class="o">-</span> <span class="n">predicted</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span></div>
+
+
+
+<span class="c1"># Define a model to use for fitting and interpolation of decay.</span>
+<span class="c1"># We need to map from x (timepoints, stored in post_peak_mid_times)</span>
+<span class="c1"># to y (activity, stored in post_peak_activity),</span>
+<span class="c1"># where x and y are each a vector (numpy.ndarray) of about 21 floats.</span>
+<span class="c1"># From the TAC&#39;s peak activity onward, we anticipate exponential decay,</span>
+<span class="c1"># a steep then gradual decline asymptoting to near zero.</span>
+<span class="c1"># This curve can be generally described by y=e**(-x)</span>
+<div class="viewcode-block" id="decay_model">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fitting_models.html#stare_pet.starelib.fitting_models.decay_model">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">decay_model</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">c1</span><span class="p">,</span> <span class="n">lambda1</span><span class="p">,</span> <span class="n">c2</span><span class="p">,</span> <span class="n">lambda2</span><span class="p">,</span> <span class="n">c3</span><span class="p">,</span> <span class="n">lambda3</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Use e**(-x) as an exponential decay motif, but stack three of them,</span>
+<span class="sd">        each with a different coefficient (magnitude shift)</span>
+<span class="sd">        and lambda (steepener)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="p">(</span><span class="n">c1</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">lambda1</span> <span class="o">*</span> <span class="n">x</span><span class="p">))</span> <span class="o">+</span> \
+        <span class="p">(</span><span class="n">c2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">lambda2</span> <span class="o">*</span> <span class="n">x</span><span class="p">))</span> <span class="o">+</span> \
+        <span class="p">(</span><span class="n">c3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">lambda3</span> <span class="o">*</span> <span class="n">x</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">y</span></div>
+
+
+
+<div class="viewcode-block" id="decay_model_1">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fitting_models.html#stare_pet.starelib.fitting_models.decay_model_1">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">decay_model_1</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">c1</span><span class="p">,</span> <span class="n">lambda1</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">c1</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">lambda1</span> <span class="o">*</span> <span class="n">xs</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="decay_model_2">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fitting_models.html#stare_pet.starelib.fitting_models.decay_model_2">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">decay_model_2</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">c1</span><span class="p">,</span> <span class="n">lambda1</span><span class="p">,</span> <span class="n">c2</span><span class="p">,</span> <span class="n">lambda2</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">c1</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">lambda1</span> <span class="o">*</span> <span class="n">xs</span><span class="p">))</span> <span class="o">+</span> \
+           <span class="p">(</span><span class="n">c2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">lambda2</span> <span class="o">*</span> <span class="n">xs</span><span class="p">))</span></div>
+
+
+
+<div class="viewcode-block" id="func2tc_model">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fitting_models.html#stare_pet.starelib.fitting_models.func2tc_model">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">func2tc_model</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">uniform_mid_times</span><span class="p">,</span> <span class="n">mid_times</span><span class="p">,</span> <span class="n">full_boot_curve_fit_uniform</span><span class="p">,</span>
+                  <span class="n">tac</span><span class="p">,</span> <span class="n">weights</span><span class="p">,</span> <span class="n">tracer</span><span class="o">=</span><span class="s1">&#39;FDG&#39;</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Runs two tissue compartment (2TC) models</span>
+
+<span class="sd">        see [Turku](http://www.turkupetcentre.net/petanalysis/model_2tcm.html)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">k1</span><span class="p">,</span> <span class="n">k2</span><span class="p">,</span> <span class="n">k3</span> <span class="o">=</span> <span class="n">xs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">xs</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">xs</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">k4</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">tracer</span> <span class="o">==</span> <span class="s1">&#39;FDG&#39;</span> <span class="k">else</span> <span class="n">xs</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+
+    <span class="c1"># Equations from Bartlett&#39;s matlab implementation of STARE,</span>
+    <span class="c1"># which used equations from Phelps, 1979, for 2TC model</span>
+    <span class="n">alpha_1</span> <span class="o">=</span> <span class="p">(</span><span class="n">k2</span> <span class="o">+</span> <span class="n">k3</span> <span class="o">+</span> <span class="n">k4</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">k2</span> <span class="o">+</span> <span class="n">k3</span> <span class="o">+</span> <span class="n">k4</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">-</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">k2</span> <span class="o">*</span> <span class="n">k4</span><span class="p">)))</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">alpha_2</span> <span class="o">=</span> <span class="p">(</span><span class="n">k2</span> <span class="o">+</span> <span class="n">k3</span> <span class="o">+</span> <span class="n">k4</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">k2</span> <span class="o">+</span> <span class="n">k3</span> <span class="o">+</span> <span class="n">k4</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">-</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">k2</span> <span class="o">*</span> <span class="n">k4</span><span class="p">)))</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">impulse_response_function</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">k1</span> <span class="o">/</span> <span class="p">(</span><span class="n">alpha_2</span> <span class="o">-</span> <span class="n">alpha_1</span><span class="p">)</span> <span class="o">*</span>
+            <span class="p">(</span>
+                <span class="p">((</span><span class="n">k3</span> <span class="o">+</span> <span class="n">k4</span> <span class="o">-</span> <span class="n">alpha_1</span><span class="p">)</span> <span class="o">*</span>
+                 <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">alpha_1</span> <span class="o">*</span> <span class="n">uniform_mid_times</span><span class="p">))</span>
+                <span class="o">+</span>
+                <span class="p">((</span><span class="n">alpha_2</span> <span class="o">-</span> <span class="n">k3</span> <span class="o">-</span> <span class="n">k4</span><span class="p">)</span> <span class="o">*</span>
+                 <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">alpha_2</span> <span class="o">*</span> <span class="n">uniform_mid_times</span><span class="p">))</span>
+            <span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">tac_fit_uniform</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">uniform_mid_times</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">uniform_mid_times</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="o">*</span>
+            <span class="n">lfilter</span><span class="p">(</span><span class="n">full_boot_curve_fit_uniform</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">impulse_response_function</span><span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Sample the resulting total concentration in the tissue back to the</span>
+    <span class="c1"># original mid_times sampling for comparison with TAC data</span>
+    <span class="n">tac_fit</span> <span class="o">=</span> <span class="n">pchip_interpolate</span><span class="p">(</span><span class="n">uniform_mid_times</span><span class="p">,</span> <span class="n">tac_fit_uniform</span><span class="p">,</span> <span class="n">mid_times</span><span class="p">)</span>
+
+    <span class="n">weighted_residual</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">*</span> <span class="p">(</span><span class="n">tac</span> <span class="o">-</span> <span class="n">tac_fit</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">weighted_residual</span></div>
+
+
+
+<div class="viewcode-block" id="func2tc_model_opt">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fitting_models.html#stare_pet.starelib.fitting_models.func2tc_model_opt">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">func2tc_model_opt</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">uniform_mid_times</span><span class="p">,</span> <span class="n">mid_times</span><span class="p">,</span>
+                      <span class="n">full_boot_curve_fit_uniform</span><span class="p">,</span> <span class="n">tac</span><span class="p">,</span> <span class="n">weights</span><span class="p">,</span> <span class="n">tracer</span><span class="o">=</span><span class="s1">&#39;FDG&#39;</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Runs two tissue compartment (2TC) models, optimized</span>
+
+<span class="sd">        see [Turku](http://www.turkupetcentre.net/petanalysis/model_2tcm.html)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">k1</span><span class="p">,</span> <span class="n">k2</span><span class="p">,</span> <span class="n">k3</span> <span class="o">=</span> <span class="n">xs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">xs</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">xs</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">k4</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">tracer</span> <span class="o">==</span> <span class="s1">&#39;FDG&#39;</span> <span class="k">else</span> <span class="n">xs</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+
+    <span class="c1"># Equations from Bartlett&#39;s matlab implementation of STARE,</span>
+    <span class="c1"># which used equations from Phelps, 1979, for 2TC model</span>
+    <span class="n">k_sums</span> <span class="o">=</span> <span class="n">k2</span> <span class="o">+</span> <span class="n">k3</span> <span class="o">+</span> <span class="n">k4</span>
+    <span class="n">root_of_squares</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">k_sums</span><span class="o">**</span><span class="mi">2</span> <span class="o">-</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">k2</span> <span class="o">*</span> <span class="n">k4</span><span class="p">))</span>
+    <span class="n">alpha_1</span> <span class="o">=</span> <span class="p">(</span><span class="n">k_sums</span> <span class="o">-</span> <span class="n">root_of_squares</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">exp_alpha_1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">alpha_1</span> <span class="o">*</span> <span class="n">uniform_mid_times</span><span class="p">)</span>
+    <span class="n">alpha_1_part</span> <span class="o">=</span> <span class="p">(</span><span class="n">k3</span> <span class="o">+</span> <span class="n">k4</span> <span class="o">-</span> <span class="n">alpha_1</span><span class="p">)</span> <span class="o">*</span> <span class="n">exp_alpha_1</span>
+    <span class="n">alpha_2</span> <span class="o">=</span> <span class="p">(</span><span class="n">k_sums</span> <span class="o">+</span> <span class="n">root_of_squares</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">exp_alpha_2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">alpha_2</span> <span class="o">*</span> <span class="n">uniform_mid_times</span><span class="p">)</span>
+    <span class="n">alpha_2_part</span> <span class="o">=</span> <span class="p">(</span><span class="n">alpha_2</span> <span class="o">-</span> <span class="n">k3</span> <span class="o">-</span> <span class="n">k4</span><span class="p">)</span> <span class="o">*</span> <span class="n">exp_alpha_2</span>
+    <span class="n">impulse_response_function</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">k1</span> <span class="o">/</span> <span class="p">(</span><span class="n">alpha_2</span> <span class="o">-</span> <span class="n">alpha_1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">alpha_1_part</span> <span class="o">+</span> <span class="n">alpha_2_part</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">tac_fit_uniform</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">uniform_mid_times</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">uniform_mid_times</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="o">*</span>
+            <span class="n">lfilter</span><span class="p">(</span><span class="n">full_boot_curve_fit_uniform</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">impulse_response_function</span><span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Sample the resulting total concentration in the tissue back to the</span>
+    <span class="c1"># original mid_times sampling for comparison with TAC data</span>
+    <span class="n">tac_fit</span> <span class="o">=</span> <span class="n">pchip_interpolate</span><span class="p">(</span><span class="n">uniform_mid_times</span><span class="p">,</span> <span class="n">tac_fit_uniform</span><span class="p">,</span> <span class="n">mid_times</span><span class="p">)</span>
+
+    <span class="n">weighted_residual</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">*</span> <span class="p">(</span><span class="n">tac</span> <span class="o">-</span> <span class="n">tac_fit</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">weighted_residual</span></div>
+
+
+
+<div class="viewcode-block" id="randomize_stacked_exponential_parameters">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fitting_models.html#stare_pet.starelib.fitting_models.randomize_stacked_exponential_parameters">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">randomize_stacked_exponential_parameters</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">init_params</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Use init_params, if provided, and randomize other parameters.</span>
+
+<span class="sd">        :param int n: how many parameters to return</span>
+<span class="sd">        :param list init_params: Specified parameters to use</span>
+<span class="sd">        :return: list of parameters</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># What range should coefficients be randomized within?</span>
+    <span class="n">coef_range</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">128.0</span><span class="p">)</span>
+    <span class="n">exp_range</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">)</span>
+
+    <span class="c1"># Coefficients should be positive, and can be large.</span>
+    <span class="n">random_coefficients</span> <span class="o">=</span> <span class="p">[</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">*</span><span class="n">coef_range</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">)]</span>
+    <span class="c1"># Exponents may be negative, but should start small.</span>
+    <span class="n">random_exponents</span> <span class="o">=</span> <span class="p">[</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">*</span><span class="n">exp_range</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">)]</span>
+
+    <span class="n">parameters</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">init_params</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">init_params</span><span class="p">):</span>
+            <span class="n">parameters</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">init_params</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">parameters</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">random_coefficients</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">parameters</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">random_exponents</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+
+    <span class="k">return</span> <span class="n">parameters</span></div>
+
+
+
+<div class="viewcode-block" id="find_curve_fits">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fitting_models.html#stare_pet.starelib.fitting_models.find_curve_fits">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_curve_fits</span><span class="p">(</span>
+        <span class="n">f</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">sigmas</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">success_limit</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">failure_limit</span><span class="o">=</span><span class="mi">4096</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Find several options for fitting data to our model.</span>
+
+<span class="sd">        :param function f: the curve to fit, returns a y for any x</span>
+<span class="sd">        :param ndarray x: actual x values to fit</span>
+<span class="sd">        :param ndarray y: actual y values to fit</span>
+<span class="sd">        :param ndarray sigmas: Optionally, provide uncertainty as SD</span>
+<span class="sd">        :param success_limit: How many fits should be found and returned</span>
+<span class="sd">        :param failure_limit: How many failures before we give up</span>
+<span class="sd">        :return: a list of dicts, each representing one fit curve</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;error&quot;</span><span class="p">,</span> <span class="n">OptimizeWarning</span><span class="p">)</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;error&quot;</span><span class="p">,</span> <span class="ne">RuntimeWarning</span><span class="p">)</span>
+
+    <span class="c1"># Fit repeatedly until we have ten successes or complete failure.</span>
+    <span class="n">successes</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">failures</span> <span class="o">=</span> <span class="n">FailureCollection</span><span class="p">()</span>
+    <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">successes</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">success_limit</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">failures</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">failure_limit</span><span class="p">:</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span> <span class="o">=</span> <span class="mi">42</span> <span class="o">+</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">failures</span><span class="p">)</span> <span class="o">*</span> <span class="mi">7</span><span class="p">)</span>
+        <span class="n">p0</span> <span class="o">=</span> <span class="n">randomize_stacked_exponential_parameters</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># Fit the data to the model, returning parameters and covariance.</span>
+            <span class="n">retval</span> <span class="o">=</span> <span class="n">curve_fit</span><span class="p">(</span>
+                <span class="n">f</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">p0</span><span class="o">=</span><span class="n">p0</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">&#39;lm&#39;</span><span class="p">,</span> <span class="n">maxfev</span><span class="o">=</span><span class="mi">4096</span><span class="p">,</span>
+                <span class="n">sigma</span><span class="o">=</span><span class="n">sigmas</span><span class="p">,</span> <span class="n">absolute_sigma</span><span class="o">=</span><span class="p">(</span><span class="n">sigmas</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">),</span>
+                <span class="n">full_output</span><span class="o">=</span><span class="kc">True</span>
+            <span class="p">)</span>
+            <span class="n">fit_parameters</span> <span class="o">=</span> <span class="n">retval</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">fit</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">*</span><span class="n">fit_parameters</span><span class="p">)</span>
+            <span class="n">residuals</span> <span class="o">=</span> <span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">fit</span><span class="p">)</span>
+            <span class="n">rms</span> <span class="o">=</span> <span class="n">root_mean_square</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">fit</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">sigmas</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">weighted_error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">residuals</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">weighted_error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="mi">1</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">sigmas</span><span class="p">))</span> <span class="o">*</span> <span class="n">residuals</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+
+            <span class="c1"># There are many ways for these fits to be shit.</span>
+            <span class="c1"># They can throw an exception, usually due to overflows, which</span>
+            <span class="c1"># indicate pretty far-out values we don&#39;t want. Or they can have</span>
+            <span class="c1"># infinite variance or NaN values. Those actually converge,</span>
+            <span class="c1"># but are still worthless. Count all of them as failures.</span>
+            <span class="c1"># So far, normal sums of squared errors would be greater</span>
+            <span class="c1"># than zero, and less than 1. Anything over 10 is truly missing</span>
+            <span class="c1"># the curve and can be dismissed as failure.</span>
+            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">retval</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">retval</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                <span class="n">failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Failure</span><span class="p">(</span><span class="n">failure_codes</span><span class="o">.</span><span class="n">CONVERGED_TO_NAN</span><span class="p">,</span> <span class="n">p0</span><span class="p">))</span>
+                <span class="c1"># logger.debug(&quot;a curve fit converged, but converged to NaN, &quot;</span>
+                <span class="c1">#              f&quot;failure {len(failures)} for this model, &quot;</span>
+                <span class="c1">#              f&quot;{len(successes)} successes.&quot;)</span>
+            <span class="k">elif</span> <span class="n">np</span><span class="o">.</span><span class="n">isinf</span><span class="p">(</span><span class="n">retval</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">isinf</span><span class="p">(</span><span class="n">retval</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                <span class="n">failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Failure</span><span class="p">(</span><span class="n">failure_codes</span><span class="o">.</span><span class="n">CONVERGED_TO_INF</span><span class="p">,</span> <span class="n">p0</span><span class="p">))</span>
+                <span class="c1"># logger.debug(&quot;a curve fit converged, but converged to infinity,&quot;</span>
+                <span class="c1">#              f&quot; failure {len(failures)} for this model, &quot;</span>
+                <span class="c1">#              f&quot;{len(successes)} successes.&quot;)</span>
+            <span class="k">elif</span> <span class="n">weighted_error</span> <span class="o">&gt;</span> <span class="mf">10.0</span><span class="p">:</span>
+                <span class="n">failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Failure</span><span class="p">(</span><span class="n">failure_codes</span><span class="o">.</span><span class="n">ERROR_TOO_HIGH</span><span class="p">,</span> <span class="n">p0</span><span class="p">))</span>
+                <span class="c1"># logger.debug(&quot;a curve fit converged, but weighted error of &quot;</span>
+                <span class="c1">#              f&quot;{weighted_error:0.2f} (rms {rms:0.2f}) is high, &quot;</span>
+                <span class="c1">#              f&quot;failure {len(failures)} for this model, &quot;</span>
+                <span class="c1">#              f&quot;{len(successes)} successes.&quot;)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">successes</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
+                    <span class="s2">&quot;parameters&quot;</span><span class="p">:</span> <span class="n">fit_parameters</span><span class="p">,</span>
+                    <span class="s2">&quot;covariance&quot;</span><span class="p">:</span> <span class="n">retval</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+                    <span class="s2">&quot;residuals&quot;</span><span class="p">:</span> <span class="n">residuals</span><span class="p">,</span>
+                    <span class="s2">&quot;fit&quot;</span><span class="p">:</span> <span class="n">fit</span><span class="p">,</span>
+                    <span class="s2">&quot;rms&quot;</span><span class="p">:</span> <span class="n">rms</span><span class="p">,</span>
+                    <span class="s2">&quot;wrms&quot;</span><span class="p">:</span> <span class="n">weighted_error</span><span class="p">,</span>
+                    <span class="s2">&quot;p0&quot;</span><span class="p">:</span> <span class="n">p0</span><span class="p">,</span>
+                <span class="p">})</span>
+        <span class="k">except</span> <span class="ne">RuntimeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Failure</span><span class="p">(</span><span class="n">failure_codes</span><span class="o">.</span><span class="n">RUNTIME_ERROR</span><span class="p">,</span> <span class="n">p0</span><span class="p">))</span>
+            <span class="c1"># logger.debug(f&quot;a curve fit raised RuntimeError &#39;{e}&#39;, &quot;</span>
+            <span class="c1">#              f&quot;failure {len(failures)} for this model, &quot;</span>
+            <span class="c1">#              f&quot;{len(successes)} successes.&quot;)</span>
+            <span class="c1"># logger.debug(&quot;x: [&quot; + &quot;,&quot;.join([f&quot;{_}:0.1f&quot; for _ in x]) + &quot;]&quot;)</span>
+            <span class="c1"># logger.debug(&quot;y: [&quot; + &quot;,&quot;.join([f&quot;{_}:0.1f&quot; for _ in y]) + &quot;]&quot;)</span>
+        <span class="k">except</span> <span class="n">OptimizeWarning</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Failure</span><span class="p">(</span><span class="n">failure_codes</span><span class="o">.</span><span class="n">OPTIMIZE_WARNING</span><span class="p">,</span> <span class="n">p0</span><span class="p">))</span>
+            <span class="c1"># logger.debug(f&quot;a curve fit raised an optimize warning &#39;{e}&#39;, &quot;</span>
+            <span class="c1">#              f&quot;failure {len(failures)} for this model, &quot;</span>
+            <span class="c1">#              f&quot;{len(successes)} successes.&quot;)</span>
+            <span class="c1"># logger.debug(&quot;x: [&quot; + &quot;,&quot;.join([f&quot;{_}:0.1f&quot; for _ in x]) + &quot;]&quot;)</span>
+            <span class="c1"># logger.debug(&quot;y: [&quot; + &quot;,&quot;.join([f&quot;{_}:0.1f&quot; for _ in y]) + &quot;]&quot;)</span>
+        <span class="k">except</span> <span class="ne">RuntimeWarning</span><span class="p">:</span>
+            <span class="n">failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Failure</span><span class="p">(</span><span class="n">failure_codes</span><span class="o">.</span><span class="n">RUNTIME_WARNING</span><span class="p">,</span> <span class="n">p0</span><span class="p">))</span>
+            <span class="c1"># logger.debug(&quot;a curve fit raised a runtime warning, &quot;</span>
+            <span class="c1">#              f&quot;failure {len(failures)} for this model, &quot;</span>
+            <span class="c1">#              f&quot;{len(successes)} successes.&quot;)</span>
+            <span class="c1"># logger.debug(&quot;x: [&quot; + &quot;,&quot;.join([f&quot;{_}:0.1f&quot; for _ in x]) + &quot;]&quot;)</span>
+            <span class="c1"># logger.debug(&quot;y: [&quot; + &quot;,&quot;.join([f&quot;{_}:0.1f&quot; for _ in y]) + &quot;]&quot;)</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">resetwarnings</span><span class="p">()</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s2">&quot;ignore&quot;</span><span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Curve fitting summary: Seeking </span><span class="si">{</span><span class="n">success_limit</span><span class="si">}</span><span class="s2"> fits, &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;and tolerating </span><span class="si">{</span><span class="n">failure_limit</span><span class="si">}</span><span class="s2"> failures before quitting: &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">successes</span><span class="p">)</span><span class="si">}</span><span class="s2"> converged and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">failures</span><span class="p">)</span><span class="si">}</span><span class="s2"> failed to.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># In the case of success, &#39;successes&#39; is a list of dicts.</span>
+    <span class="c1"># In the case of failure, it is an empty list.</span>
+    <span class="c1"># &#39;failures&#39; is an object that intentionally failed to save the parameters,</span>
+    <span class="c1"># and only tracks the counts for each error type.</span>
+    <span class="k">return</span> <span class="n">successes</span><span class="p">,</span> <span class="n">failures</span></div>
+
+
+
+<div class="viewcode-block" id="source_to_target_tissue_model">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fitting_models.html#stare_pet.starelib.fitting_models.source_to_target_tissue_model">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">source_to_target_tissue_model</span><span class="p">(</span>
+        <span class="n">src_ks</span><span class="p">,</span> <span class="n">tgt_ks</span><span class="p">,</span> <span class="n">source_tac</span><span class="p">,</span> <span class="n">uniform_tac</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; The primary model for rotating source-to-target parameter estimates</span>
+
+<span class="sd">        :param np.array src_ks: parameter estimates, in a [ks] array</span>
+<span class="sd">        :param np.array tgt_ks: parameter estimates, in a [regions x ks] array</span>
+<span class="sd">        :param np.array source_tac: Corrected Time Activity Curve for source</span>
+<span class="sd">        :param np.array uniform_tac: Time Activity Curve at uniform hi-res</span>
+
+<span class="sd">        st2model needs k1, k2, k3 from each region (6 regions -&gt; 18 ks)</span>
+<span class="sd">        one of six is source, the other five are target</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Note that numpy matrix operators * / are element-wise,</span>
+    <span class="c1"># which differs from the matlab operators, which require .* or ./</span>
+
+    <span class="c1"># Extract parameter estimates for the source region, as scalars</span>
+    <span class="c1"># src_ks is a 1D array, with 4 ks, including ki</span>
+    <span class="n">k_1_s</span><span class="p">,</span> <span class="n">k_2_s</span><span class="p">,</span> <span class="n">k_3_s</span> <span class="o">=</span> <span class="n">src_ks</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">src_ks</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">src_ks</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+
+    <span class="c1"># Target parameters, a 2D array with each k for each target</span>
+    <span class="n">k_1_t</span><span class="p">,</span> <span class="n">k_2_t</span><span class="p">,</span> <span class="n">k_3_t</span> <span class="o">=</span> <span class="n">tgt_ks</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:],</span> <span class="n">tgt_ks</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:],</span> <span class="n">tgt_ks</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="p">:]</span>
+
+    <span class="c1"># Source p, q, r</span>
+    <span class="c1"># These can be scalars because numpy broadcasts to fill arrays</span>
+    <span class="n">r_s</span> <span class="o">=</span> <span class="n">k_2_s</span> <span class="o">+</span> <span class="n">k_3_s</span>
+    <span class="n">p_s</span> <span class="o">=</span> <span class="n">k_2_s</span> <span class="o">/</span> <span class="n">r_s</span>
+    <span class="n">q_s</span> <span class="o">=</span> <span class="n">k_3_s</span> <span class="o">/</span> <span class="n">r_s</span>
+
+    <span class="c1"># Target p, q, r</span>
+    <span class="n">r_t</span> <span class="o">=</span> <span class="n">k_2_t</span> <span class="o">+</span> <span class="n">k_3_t</span>
+    <span class="n">p_t</span> <span class="o">=</span> <span class="n">k_2_t</span> <span class="o">/</span> <span class="n">r_t</span>
+    <span class="n">q_t</span> <span class="o">=</span> <span class="n">k_3_t</span> <span class="o">/</span> <span class="n">r_t</span>
+
+    <span class="c1"># Fill out a system of equations</span>
+    <span class="n">alpha</span> <span class="o">=</span> <span class="p">(</span><span class="n">q_t</span> <span class="o">*</span> <span class="n">r_t</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">p_t</span> <span class="o">+</span> <span class="n">q_t</span><span class="p">)</span> <span class="o">+</span> <span class="n">r_s</span> <span class="o">-</span> <span class="p">(</span><span class="n">q_s</span> <span class="o">*</span> <span class="n">r_s</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">p_s</span> <span class="o">+</span> <span class="n">q_s</span><span class="p">)</span> <span class="o">-</span> <span class="n">r_t</span>
+    <span class="n">beta</span> <span class="o">=</span> <span class="p">(</span><span class="n">q_t</span> <span class="o">*</span> <span class="n">r_t</span> <span class="o">*</span> <span class="n">r_s</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">p_t</span> <span class="o">+</span> <span class="n">q_t</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">q_s</span> <span class="o">*</span> <span class="n">r_t</span> <span class="o">*</span> <span class="n">r_s</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">p_s</span> <span class="o">+</span> <span class="n">q_s</span><span class="p">)</span>
+    <span class="n">gamma</span> <span class="o">=</span> <span class="p">(</span><span class="n">q_s</span> <span class="o">*</span> <span class="n">r_s</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">p_s</span> <span class="o">+</span> <span class="n">q_s</span><span class="p">)</span> <span class="o">+</span> <span class="n">r_t</span>
+    <span class="n">omega</span> <span class="o">=</span> <span class="p">(</span><span class="n">q_s</span> <span class="o">*</span> <span class="n">r_t</span> <span class="o">*</span> <span class="n">r_s</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">p_s</span> <span class="o">+</span> <span class="n">q_s</span><span class="p">)</span>
+
+    <span class="n">nu</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="n">gamma</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">gamma</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">-</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">omega</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">epsilon</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="n">gamma</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">gamma</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">-</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">omega</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span>
+
+    <span class="n">big_el</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">-</span> <span class="p">(</span><span class="n">beta</span> <span class="o">+</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">epsilon</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">epsilon</span> <span class="o">-</span> <span class="n">nu</span><span class="p">)</span>
+    <span class="n">big_em</span> <span class="o">=</span> <span class="p">(</span><span class="n">beta</span> <span class="o">+</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">epsilon</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">epsilon</span> <span class="o">-</span> <span class="n">nu</span><span class="p">)</span>
+
+    <span class="c1"># Fit to uniformly sampled data</span>
+    <span class="n">source_tac_uniform</span> <span class="o">=</span> <span class="n">pchip_interpolate</span><span class="p">(</span>
+        <span class="n">source_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span> <span class="n">source_tac</span><span class="o">.</span><span class="n">activity</span><span class="p">,</span> <span class="n">uniform_tac</span><span class="o">.</span><span class="n">timepoints</span>
+    <span class="p">)</span>
+
+    <span class="n">num_targets</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">k_1_t</span><span class="p">)</span>
+    <span class="n">impulse_response_func</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">source_tac</span><span class="o">.</span><span class="n">activity</span><span class="p">),</span> <span class="n">num_targets</span><span class="p">))</span>
+    <span class="n">target_tac_fits</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">source_tac</span><span class="o">.</span><span class="n">activity</span><span class="p">),</span> <span class="n">num_targets</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_targets</span><span class="p">):</span>
+        <span class="n">zeta</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">big_el</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">nu</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">uniform_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">)</span>
+            <span class="o">+</span>
+            <span class="n">big_em</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">epsilon</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">uniform_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">target_tac_fit_uniform</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span>
+                <span class="p">(</span><span class="n">k_1_t</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">/</span> <span class="n">k_1_s</span><span class="p">)</span> <span class="o">*</span>
+                <span class="n">uniform_tac</span><span class="o">.</span><span class="n">uniform_time_delta</span> <span class="o">*</span>
+                <span class="n">lfilter</span><span class="p">(</span><span class="n">source_tac_uniform</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">zeta</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="o">+</span>
+            <span class="p">(</span>
+                <span class="p">(</span><span class="n">k_1_t</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">/</span> <span class="n">k_1_s</span><span class="p">)</span> <span class="o">*</span>
+                <span class="n">source_tac_uniform</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+        <span class="c1"># TODO: check for infinite values in zeta? There&#39;s a value error</span>
+        <span class="c1">#       running NHFDG047, but only once. Maybe a</span>
+        <span class="c1">#       try/catch ValueError block with a printout of all the vars?</span>
+        <span class="n">impulse_response_func</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">pchip_interpolate</span><span class="p">(</span>
+            <span class="n">xi</span><span class="o">=</span><span class="n">uniform_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span> <span class="n">yi</span><span class="o">=</span><span class="n">zeta</span><span class="p">,</span>
+            <span class="n">x</span><span class="o">=</span><span class="n">source_tac</span><span class="o">.</span><span class="n">timepoints</span>
+        <span class="p">)</span>
+        <span class="n">target_tac_fits</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">pchip_interpolate</span><span class="p">(</span>
+            <span class="n">xi</span><span class="o">=</span><span class="n">uniform_tac</span><span class="o">.</span><span class="n">timepoints</span><span class="p">,</span> <span class="n">yi</span><span class="o">=</span><span class="n">target_tac_fit_uniform</span><span class="p">,</span>
+            <span class="n">x</span><span class="o">=</span><span class="n">source_tac</span><span class="o">.</span><span class="n">timepoints</span>
+        <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">impulse_response_func</span><span class="p">,</span> <span class="n">target_tac_fits</span></div>
+
+
+
+<div class="viewcode-block" id="solve_stttm">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fitting_models.html#stare_pet.starelib.fitting_models.solve_stttm">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_stttm</span><span class="p">(</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">source_tac</span><span class="p">,</span> <span class="n">uniform_tac</span><span class="p">,</span>
+        <span class="n">region_weights</span><span class="p">,</span> <span class="n">tac_weights</span><span class="p">,</span> <span class="n">target_tacs</span><span class="p">,</span> <span class="n">ki_peaks</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Calculate s2ttm from (regions * 3)-length array of parameters</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># Extract parameter estimates for the source region, these end up scalars</span>
+    <span class="c1"># x is a 1D [regions * ks] array, with 3 ks</span>
+    <span class="n">num_regions</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">k_1_s</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+    <span class="n">k_2_s</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="n">num_regions</span><span class="p">]</span>
+    <span class="n">k_3_s</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="n">num_regions</span> <span class="o">+</span> <span class="n">num_regions</span><span class="p">]</span>
+    <span class="n">k_i_s</span> <span class="o">=</span> <span class="n">k_1_s</span> <span class="o">*</span> <span class="p">(</span><span class="n">k_3_s</span> <span class="o">/</span> <span class="p">(</span><span class="n">k_2_s</span> <span class="o">+</span> <span class="n">k_3_s</span><span class="p">))</span>
+    <span class="n">source_parameters</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">k_1_s</span><span class="p">,</span> <span class="n">k_2_s</span><span class="p">,</span> <span class="n">k_3_s</span><span class="p">,</span> <span class="n">k_i_s</span><span class="p">])</span>
+
+    <span class="c1"># Target parameters, strip out the source region&#39;s ks, keep the rest</span>
+    <span class="n">xt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span>
+        <span class="n">x</span><span class="p">,</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">i</span> <span class="o">+</span> <span class="n">num_regions</span><span class="p">,</span> <span class="n">i</span> <span class="o">+</span> <span class="n">num_regions</span> <span class="o">+</span> <span class="n">num_regions</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">k_1_t</span> <span class="o">=</span> <span class="n">xt</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">num_regions</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+    <span class="n">k_2_t</span> <span class="o">=</span> <span class="n">xt</span><span class="p">[</span><span class="n">num_regions</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:(</span><span class="n">num_regions</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="mi">2</span><span class="p">]</span>
+    <span class="n">k_3_t</span> <span class="o">=</span> <span class="n">xt</span><span class="p">[(</span><span class="n">num_regions</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="mi">2</span><span class="p">:]</span>
+    <span class="n">k_i_t</span> <span class="o">=</span> <span class="n">k_1_t</span> <span class="o">*</span> <span class="p">(</span><span class="n">k_3_t</span> <span class="o">/</span> <span class="p">(</span><span class="n">k_2_t</span> <span class="o">+</span> <span class="n">k_3_t</span><span class="p">))</span>
+    <span class="n">target_parameters</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">k_1_t</span><span class="p">,</span> <span class="n">k_2_t</span><span class="p">,</span> <span class="n">k_3_t</span><span class="p">,</span> <span class="n">k_i_t</span><span class="p">])</span>
+
+    <span class="n">k_i</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="n">k_i_t</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">k_i_s</span><span class="p">)</span>
+    <span class="n">k_i_penalty</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">k_i</span> <span class="o">-</span> <span class="n">ki_peaks</span><span class="p">))</span>
+
+    <span class="n">impulse_response_func</span><span class="p">,</span> <span class="n">target_tac_fits</span> <span class="o">=</span> <span class="n">source_to_target_tissue_model</span><span class="p">(</span>
+        <span class="n">source_parameters</span><span class="p">,</span> <span class="n">target_parameters</span><span class="p">,</span> <span class="n">source_tac</span><span class="p">,</span> <span class="n">uniform_tac</span>
+    <span class="p">)</span>
+    <span class="n">cost</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span>
+        <span class="n">region_weights</span> <span class="o">*</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">tac_weights</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">target_tacs</span> <span class="o">-</span> <span class="n">target_tac_fits</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+    <span class="p">)</span> <span class="o">+</span> <span class="n">k_i_penalty</span>
+
+    <span class="k">return</span> <span class="n">impulse_response_func</span><span class="p">,</span> <span class="n">target_tac_fits</span><span class="p">,</span> <span class="n">k_i</span><span class="p">,</span> <span class="n">k_i_penalty</span><span class="p">,</span> <span class="n">cost</span></div>
+
+
+
+<div class="viewcode-block" id="TwoTissueCompartmentModel">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.fitting_models.html#stare_pet.starelib.fitting_models.TwoTissueCompartmentModel">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">TwoTissueCompartmentModel</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Save parameters for a 2TC model &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k1</span><span class="p">,</span> <span class="n">k2</span><span class="p">,</span> <span class="n">k3</span><span class="p">,</span> <span class="n">desc</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">k1</span> <span class="o">=</span> <span class="n">k1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">k2</span> <span class="o">=</span> <span class="n">k2</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">k3</span> <span class="o">=</span> <span class="n">k3</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ki</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">k1</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">k3</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">k2</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">k3</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">desc</span> <span class="o">=</span> <span class="n">desc</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="s2">&quot;&#39;</span><span class="si">{desc}</span><span class="s2">&#39;: ki = k1 * (k3 / (k2 + k3)) = &quot;</span>
+            <span class="s2">&quot;</span><span class="si">{k1:0.2f}</span><span class="s2"> * (</span><span class="si">{k3:0.2f}</span><span class="s2"> / (</span><span class="si">{k2:0.2f}</span><span class="s2"> + </span><span class="si">{k3:0.2f}</span><span class="s2">)) = &quot;</span>
+            <span class="s2">&quot;</span><span class="si">{ki:0.2f}</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                <span class="n">desc</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">desc</span><span class="p">,</span> <span class="n">ki</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ki</span><span class="p">,</span> <span class="n">k1</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">k1</span><span class="p">,</span> <span class="n">k2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">k2</span><span class="p">,</span> <span class="n">k3</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">k3</span>
+            <span class="p">)</span>
+        <span class="p">)</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

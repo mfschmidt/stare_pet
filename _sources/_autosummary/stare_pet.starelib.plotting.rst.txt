@@ -1,0 +1,39 @@
+stare\_pet.starelib.plotting
+============================
+
+.. automodule:: stare_pet.starelib.plotting
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      draw_bounds_and_peak
+      gen_biased_color
+      line_props_from_tac
+      melt_tac_dataframe
+      palette_from_tac_regions
+      plot_all_stare_tac_fits
+      plot_before_and_after_tacs
+      plot_bootstrap_curves
+      plot_cluster_comparisons
+      plot_components
+      plot_confetti_score_on_mask_z
+      plot_density
+      plot_detailed_tacs
+      plot_ks
+      plot_many_curves
+      plot_mixing_matrix
+      plot_pca_variance
+      plot_regional_densities
+      plot_stare_tac_fits
+      plot_tac_fits
+      plot_tac_with_sd_lines
+      plot_top_centroids_atlas
+      plot_vascular_tacs
+      prep_curve_df
+      prep_data
+      tacs_from_ics
+      tacs_to_plottable_dataframe
+      winsorize_curves
+   

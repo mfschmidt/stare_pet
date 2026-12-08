@@ -1,0 +1,882 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stare_pet.starelib.loader &mdash; STARE 0.12.8</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=425f82fe"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            stare_pet
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../command_line_options.html">Command Line Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../classes.html">Core classes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">stare_pet</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">stare_pet.starelib.loader</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for stare_pet.starelib.loader</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nibabel</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nib</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">humanize</span><span class="w"> </span><span class="kn">import</span> <span class="n">ordinal</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">csv</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sniffer</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.timeactivitycurve</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimeActivityCurve</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.util</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">StareVolume</span><span class="p">,</span> <span class="n">image_in_millicuries</span><span class="p">,</span>
+    <span class="n">combine_volumes_into_4d</span><span class="p">,</span> <span class="n">explode_4d_into_volumes</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="get_tsv_data">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.loader.html#stare_pet.starelib.loader.get_tsv_data">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_tsv_data</span><span class="p">(</span>
+        <span class="n">subject_dir</span><span class="p">,</span> <span class="n">subject_id</span><span class="p">,</span> <span class="n">contents</span><span class="p">,</span> <span class="n">tracer</span><span class="p">,</span>
+        <span class="n">logger</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Find a tsv/txt file and read its data</span>
+
+<span class="sd">    :param subject_dir: input_path / sub-subject_id</span>
+<span class="sd">    :param subject_id: name of subject folder</span>
+<span class="sd">    :param str contents: what kind of data is in the file</span>
+<span class="sd">    :param str tracer: what tracer was injected</span>
+<span class="sd">    :param logger: where to send messages</span>
+<span class="sd">    :return pandas.DataFrame: data</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logger</span>
+
+    <span class="c1"># Set context for different types of data. These are the defaults.</span>
+    <span class="n">header</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">index_col</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">sep</span> <span class="o">=</span> <span class="s1">&#39;</span><span class="se">\t</span><span class="s1">&#39;</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">file_used</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">if</span> <span class="n">contents</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">&quot;tacs&quot;</span><span class="p">:</span>
+        <span class="n">picnic_tacs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">subject_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;ses-</span><span class="si">{</span><span class="n">tracer</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="si">}</span><span class="s2">*_tacs/out_file/wmparc_reoriented_tacs.tsv&quot;</span>
+        <span class="p">))</span>
+        <span class="n">old_school_tacs</span> <span class="o">=</span> <span class="p">[</span><span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;raw&quot;</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">.tacs.tsv&quot;</span><span class="p">,</span>
+                           <span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;raw&quot;</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">.tacs.tsv&quot;</span><span class="p">,</span>
+                           <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">.TACs&quot;</span><span class="p">,</span>
+                           <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">.TACs&quot;</span><span class="p">,</span>
+                           <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">_FS_TACs.csv&quot;</span><span class="p">,</span>
+                           <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">_FS_TACs.csv&quot;</span><span class="p">,</span> <span class="p">]</span>
+        <span class="n">alternate_tacs</span> <span class="o">=</span> <span class="p">[</span><span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;tacs.txt&quot;</span><span class="p">,</span>
+                          <span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;BS_Stats&quot;</span> <span class="o">/</span> <span class="s2">&quot;coreg&quot;</span> <span class="o">/</span> <span class="n">subject_id</span><span class="p">,</span>
+                          <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">_tacs.tsv&quot;</span><span class="p">,</span>
+                          <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">_tacs.tsv&quot;</span><span class="p">,</span> <span class="p">]</span>
+        <span class="n">possible_files</span> <span class="o">=</span> <span class="n">picnic_tacs</span> <span class="o">+</span> <span class="n">old_school_tacs</span> <span class="o">+</span> <span class="n">alternate_tacs</span>
+    <span class="k">elif</span> <span class="n">contents</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">&quot;plasma&quot;</span><span class="p">:</span>
+        <span class="n">old_school_plasma</span> <span class="o">=</span> <span class="p">[</span><span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;raw&quot;</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">.plasma.tsv&quot;</span><span class="p">,</span>
+                             <span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;raw&quot;</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">.plasma.tsv&quot;</span><span class="p">,</span>
+                             <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">plasma.txt&quot;</span><span class="p">,</span>
+                             <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">plasma.txt&quot;</span><span class="p">,</span> <span class="p">]</span>
+        <span class="n">alternate_plasma</span> <span class="o">=</span> <span class="p">[</span><span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;plasma.txt&quot;</span><span class="p">,</span>
+                            <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">_plasma.tsv&quot;</span><span class="p">,</span>
+                            <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">_plasma.tsv&quot;</span><span class="p">,]</span>
+        <span class="n">possible_files</span> <span class="o">=</span> <span class="n">old_school_plasma</span> <span class="o">+</span> <span class="n">alternate_plasma</span>
+    <span class="k">elif</span> <span class="n">contents</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;midtimes&quot;</span><span class="p">,</span> <span class="s2">&quot;mid-times&quot;</span><span class="p">,</span> <span class="s2">&quot;mid_times&quot;</span><span class="p">,</span> <span class="p">]:</span>
+        <span class="n">picnic_midtimes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">subject_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;ses-</span><span class="si">{</span><span class="n">tracer</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="si">}</span><span class="s2">*_tacs/out_file/wmparc_reoriented_tacs.tsv&quot;</span>
+        <span class="p">))</span>
+        <span class="n">old_school_times</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;raw&quot;</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">.raw.midtime.txt&quot;</span><span class="p">,</span>
+            <span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;raw&quot;</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">.raw.midtime.txt&quot;</span><span class="p">,</span>
+            <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">.raw.midtime.txt&quot;</span><span class="p">,</span>
+            <span class="n">subject_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">.raw.midtime.txt&quot;</span><span class="p">,</span>
+        <span class="p">]</span>
+        <span class="n">alternate_times</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;midtimes.txt&quot;</span><span class="p">,</span>
+            <span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;raw&quot;</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;midtimes.txt&quot;</span><span class="p">,</span>
+        <span class="p">]</span>
+        <span class="n">possible_files</span> <span class="o">=</span> <span class="n">old_school_times</span> <span class="o">+</span> <span class="n">alternate_times</span> <span class="o">+</span> <span class="n">picnic_midtimes</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;I do not understand &#39;</span><span class="si">{contents}</span><span class="s2">&#39; content.&quot;</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;I can only load &#39;tacs&#39;, &#39;midtimes&#39;, or &#39;plasma&#39;.&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+
+    <span class="n">f</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Looking for </span><span class="si">{</span><span class="n">contents</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="si">}</span><span class="s2"> files...&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">possible_files</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># Load the first file found</span>
+                <span class="n">file_used</span> <span class="o">=</span> <span class="n">f</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  reading </span><span class="si">{</span><span class="n">contents</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="si">}</span><span class="s2"> file &#39;</span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">contents</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;midtimes&quot;</span><span class="p">,</span> <span class="s2">&quot;mid-times&quot;</span><span class="p">,</span> <span class="s2">&quot;mid_times&quot;</span><span class="p">]:</span>
+                    <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&quot;.txt&quot;</span><span class="p">):</span>
+                        <span class="c1"># For one-column naked text files, no header and 1 col</span>
+                        <span class="n">header</span> <span class="o">=</span> <span class="kc">None</span>
+                        <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;t&#39;</span><span class="p">,</span> <span class="p">]</span>
+                <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&quot;.csv&quot;</span><span class="p">):</span>
+                    <span class="n">sep</span> <span class="o">=</span> <span class="s1">&#39;,&#39;</span>
+                <span class="n">data</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+                    <span class="n">f</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="n">header</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="n">index_col</span><span class="p">,</span>
+                    <span class="n">sep</span><span class="o">=</span><span class="n">sep</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="n">names</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">contents</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;midtimes&quot;</span><span class="p">,</span> <span class="s2">&quot;mid-times&quot;</span><span class="p">,</span> <span class="s2">&quot;mid_times&quot;</span><span class="p">]:</span>
+                    <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&quot;.tsv&quot;</span><span class="p">):</span>
+                        <span class="c1"># For PICNIC runs, we get mid-times from a TACs file</span>
+                        <span class="n">data</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s1">&#39;t&#39;</span><span class="p">))</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">contents</span><span class="si">}</span><span class="s2"> data shaped </span><span class="si">{</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Ignore files found after we loaded the first</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  ignoring extra </span><span class="si">{</span><span class="n">contents</span><span class="si">}</span><span class="s2"> file &#39;</span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  tried &#39;</span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s2">&#39;, it wasn&#39;t there.&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">data</span><span class="p">,</span> <span class="n">possible_files</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">data</span><span class="p">,</span> <span class="n">file_used</span></div>
+
+
+
+<div class="viewcode-block" id="get_tacs">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.loader.html#stare_pet.starelib.loader.get_tacs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_tacs</span><span class="p">(</span><span class="n">results</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Find a tacs file and read its data</span>
+
+<span class="sd">    :param results: an object containing all the global data for stare_pet</span>
+<span class="sd">    :return results: an object containing all the global data for stare_pet</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># If an explicit TAC file was specified, use it.</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">tac_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># There is no safe way to assume comma or tab or space delimited.</span>
+        <span class="c1"># so before reading, we&#39;ll sniff the second line of the file and</span>
+        <span class="c1"># use that as a delimiter. Still not bullet-proof, but a good bet.</span>
+        <span class="n">sniffer</span> <span class="o">=</span> <span class="n">Sniffer</span><span class="p">()</span>
+        <span class="n">delimiter</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">tac_file</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">&quot;.tsv&quot;</span> <span class="k">else</span> <span class="s2">&quot;,&quot;</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">tac_file</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
+                <span class="n">delimiter</span> <span class="o">=</span> <span class="n">sniffer</span><span class="o">.</span><span class="n">sniff</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span><span class="o">.</span><span class="n">delimiter</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">original_tacs</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">tac_file</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="n">delimiter</span>
+        <span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">source_tacs_path</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">tac_file</span>
+
+        <span class="k">if</span> <span class="s1">&#39;MidTime&#39;</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">original_tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">original_mid_times</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">original_tacs</span><span class="p">[[</span><span class="s1">&#39;MidTime&#39;</span><span class="p">,</span> <span class="p">]]</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">original_mid_times</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;t&#39;</span><span class="p">,</span> <span class="p">]</span>
+        <span class="k">if</span> <span class="s1">&#39;Unnamed: 0&#39;</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">original_tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">original_mid_times</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">original_tacs</span><span class="p">[[</span><span class="s1">&#39;Unnamed: 0&#39;</span><span class="p">,</span> <span class="p">]]</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">original_mid_times</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;t&#39;</span><span class="p">,</span> <span class="p">]</span>
+
+    <span class="c1"># Else, find one in the input_path</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">original_tacs</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">source_tacs_path</span> <span class="o">=</span> <span class="n">get_tsv_data</span><span class="p">(</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject_path</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span> <span class="s2">&quot;tacs&quot;</span><span class="p">,</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">tracer</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">logger</span>
+        <span class="p">)</span>
+
+    <span class="n">good_regions</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">regions</span>
+                    <span class="k">if</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">original_tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
+
+    <span class="c1"># Restrict usable volumes as specified in arguments</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">latest_usable_volume</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">top_index</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">latest_usable_volume</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">tacs</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">original_tacs</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">top_index</span><span class="p">,</span> <span class="n">good_regions</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">tacs</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">original_tacs</span>
+
+    <span class="c1"># Remove specific volumes specified in arguments</span>
+    <span class="k">if</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">ignore_frames</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span>
+            <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">ignore_frames</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">tacs</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">ignore_frames</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span>
+        <span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">tacs</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="p">[</span><span class="n">good_regions</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">tacs</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="p">[</span><span class="n">good_regions</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="n">results</span></div>
+
+
+
+<div class="viewcode-block" id="get_plasma">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.loader.html#stare_pet.starelib.loader.get_plasma">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_plasma</span><span class="p">(</span><span class="n">results</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Find a plasma file and read its data</span>
+
+<span class="sd">    :param results: an object containing all the global data for stare_pet</span>
+<span class="sd">    :return pandas.DataFrame, pathlib.Path: A Centroid containing plasma activity</span>
+<span class="sd">        and the path to the plasma file used.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># See if a plasma file was specified, and if it looks like BIDS</span>
+    <span class="n">plasma_data_file</span><span class="p">,</span> <span class="n">plasma_metadata_file</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">plasma_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">plasma_file</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&quot;.tsv&quot;</span><span class="p">):</span>
+            <span class="n">plasma_data_file</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">plasma_file</span>
+            <span class="n">plasma_metadata_file</span> <span class="o">=</span> <span class="n">plasma_data_file</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">&quot;.json&quot;</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">plasma_file</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&quot;.json&quot;</span><span class="p">):</span>
+            <span class="n">plasma_data_file</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">plasma_file</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">&quot;.tsv&quot;</span><span class="p">)</span>
+            <span class="n">plasma_metadata_file</span> <span class="o">=</span> <span class="n">plasma_data_file</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">&quot;.json&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="p">(</span>    <span class="p">(</span><span class="n">plasma_data_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">plasma_data_file</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span>
+            <span class="p">(</span><span class="n">plasma_metadata_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">plasma_metadata_file</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+    <span class="p">):</span>
+        <span class="n">plasma_data</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">plasma_data_file</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">plasma_metadata</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">plasma_data_file</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">&quot;.json&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">time_units</span> <span class="o">=</span> <span class="n">plasma_metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;time&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Units&quot;</span><span class="p">)</span>
+            <span class="n">activity_units</span> <span class="o">=</span> <span class="n">plasma_metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;plasma_radioactivity&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Units&quot;</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+            <span class="n">time_units</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="n">activity_units</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">activity_units</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;Bq/mL&#39;</span><span class="p">,</span> <span class="s1">&#39;Beq&#39;</span><span class="p">,</span> <span class="s1">&#39;kBq&#39;</span><span class="p">):</span>  <span class="c1"># This is clearly wrong, but hacked to work on ds004513 temporarily</span>
+            <span class="n">plasma_data</span><span class="p">[</span><span class="s1">&#39;plasma_radioactivity&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">plasma_data</span><span class="p">[</span><span class="s1">&#39;plasma_radioactivity&#39;</span><span class="p">]</span> <span class="o">/</span> <span class="mi">37000</span>
+        <span class="k">return</span> <span class="n">TimeActivityCurve</span><span class="p">(</span>
+            <span class="n">activity</span><span class="o">=</span><span class="n">plasma_data</span><span class="p">[</span><span class="s1">&#39;plasma_radioactivity&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">timepoints</span><span class="o">=</span><span class="n">plasma_data</span><span class="p">[</span><span class="s1">&#39;time&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">source</span><span class="o">=</span><span class="s2">&quot;plasma&quot;</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="s2">&quot;plasma&quot;</span><span class="p">,</span>
+            <span class="n">time_units</span><span class="o">=</span><span class="n">time_units</span><span class="p">,</span>
+            <span class="n">activity_units</span><span class="o">=</span><span class="n">activity_units</span><span class="p">,</span>
+        <span class="p">),</span> <span class="n">plasma_data_file</span>
+
+    <span class="c1"># A plasma file was not specified, but we can look for one.</span>
+    <span class="n">plasma_data</span><span class="p">,</span> <span class="n">plasma_data_file</span> <span class="o">=</span> <span class="n">get_tsv_data</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject_path</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+        <span class="s2">&quot;plasma&quot;</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">tracer</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">logger</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">plasma_data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">plasma_data_file</span>
+    <span class="k">if</span> <span class="p">(</span>    <span class="p">(</span><span class="s1">&#39;PlasRawY&#39;</span> <span class="ow">in</span> <span class="n">plasma_data</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span> <span class="ow">and</span>
+            <span class="p">(</span><span class="s1">&#39;PlasRawT&#39;</span> <span class="ow">in</span> <span class="n">plasma_data</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">return</span> <span class="n">TimeActivityCurve</span><span class="p">(</span>
+            <span class="n">activity</span><span class="o">=</span><span class="n">plasma_data</span><span class="p">[</span><span class="s1">&#39;PlasRawY&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">timepoints</span><span class="o">=</span><span class="n">plasma_data</span><span class="p">[</span><span class="s1">&#39;PlasRawT&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">source</span><span class="o">=</span><span class="s2">&quot;plasma&quot;</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="s2">&quot;plasma&quot;</span><span class="p">,</span>
+        <span class="p">),</span> <span class="n">plasma_data_file</span>
+    <span class="k">elif</span> <span class="p">(</span>    <span class="p">(</span><span class="s1">&#39;time&#39;</span> <span class="ow">in</span> <span class="n">plasma_data</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span> <span class="ow">and</span>
+              <span class="p">(</span><span class="s1">&#39;plasma_radioactivity&#39;</span> <span class="ow">in</span> <span class="n">plasma_data</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">return</span> <span class="n">TimeActivityCurve</span><span class="p">(</span>
+            <span class="n">activity</span><span class="o">=</span><span class="n">plasma_data</span><span class="p">[</span><span class="s1">&#39;plasma_radioactivity&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">timepoints</span><span class="o">=</span><span class="n">plasma_data</span><span class="p">[</span><span class="s1">&#39;time&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">source</span><span class="o">=</span><span class="s2">&quot;plasma&quot;</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="s2">&quot;plasma&quot;</span><span class="p">,</span>
+        <span class="p">),</span> <span class="n">plasma_data_file</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># This should not happen</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">plasma_data_file</span></div>
+
+
+
+<div class="viewcode-block" id="get_mid_times">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.loader.html#stare_pet.starelib.loader.get_mid_times">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_mid_times</span><span class="p">(</span><span class="n">results</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Find a mid-times file and read its data</span>
+
+<span class="sd">    :param results: an object containing all global data for stare_pet</span>
+<span class="sd">    :return results: an object containing all global data for stare_pet</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">original_mid_times</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># We need to find the mid_times file</span>
+        <span class="n">local_mid_times</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">source_mid_times_path</span> <span class="o">=</span> <span class="n">get_tsv_data</span><span class="p">(</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject_path</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span> <span class="s2">&quot;midtimes&quot;</span><span class="p">,</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">tracer</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">logger</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># mid_times were already loaded while reading the TACs file.</span>
+        <span class="n">local_mid_times</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">original_mid_times</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">source_mid_times_path</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">source_tacs_path</span>
+
+    <span class="c1"># Keep track of which volumes to avoid</span>
+    <span class="n">ignored_mid_times</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="p">[],</span> <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;t&quot;</span><span class="p">,</span> <span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">latest_usable_volume</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">and</span> <span class="n">local_mid_times</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">ignored_mid_times</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span>
+            <span class="n">ignored_mid_times</span><span class="p">,</span>
+            <span class="n">local_mid_times</span><span class="p">[</span>
+                <span class="n">local_mid_times</span><span class="o">.</span><span class="n">index</span> <span class="o">&gt;</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">latest_usable_volume</span> <span class="o">-</span> <span class="mi">1</span>
+            <span class="p">],</span>
+        <span class="p">])</span>
+        <span class="n">plural</span> <span class="o">=</span> <span class="s2">&quot;s&quot;</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ignored_mid_times</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ignored_mid_times</span><span class="p">)</span><span class="si">}</span><span class="s2"> frame</span><span class="si">{</span><span class="n">plural</span><span class="si">}</span><span class="s2"> past &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;n=</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">latest_usable_volume</span><span class="si">}</span><span class="s2"> being ignored.&quot;</span>
+        <span class="p">)</span>
+
+    <span class="k">if</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">ignore_frames</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">and</span> <span class="n">local_mid_times</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">plural</span> <span class="o">=</span> <span class="s2">&quot;s&quot;</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">ignore_frames</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">ignore_frames</span><span class="p">)</span><span class="si">}</span><span class="s2"> frame</span><span class="si">{</span><span class="n">plural</span><span class="si">}</span><span class="s2"> being ignored.&quot;</span>
+        <span class="p">)</span>
+        <span class="n">ignored_mid_times</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span>
+            <span class="n">ignored_mid_times</span><span class="p">,</span>
+            <span class="n">local_mid_times</span><span class="p">[</span>
+                <span class="n">local_mid_times</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span>
+                    <span class="p">[</span><span class="n">f</span> <span class="o">-</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">ignore_frames</span><span class="p">]</span>
+                <span class="p">)</span>
+            <span class="p">],</span>
+        <span class="p">])</span>
+
+    <span class="c1"># Replace mid_times AFTER the ignored time points have been stored.</span>
+    <span class="n">final_mid_times</span> <span class="o">=</span> <span class="n">local_mid_times</span><span class="p">[</span>
+        <span class="o">~</span><span class="n">local_mid_times</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">ignored_mid_times</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+    <span class="p">]</span>
+
+    <span class="k">if</span> <span class="n">final_mid_times</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s1">&#39;t&#39;</span> <span class="ow">in</span> <span class="n">final_mid_times</span><span class="p">:</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">original_mid_times</span> <span class="o">=</span> <span class="n">local_mid_times</span><span class="p">[</span><span class="s1">&#39;t&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">mid_times</span> <span class="o">=</span> <span class="n">final_mid_times</span><span class="p">[</span><span class="s1">&#39;t&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">ignored_mid_times</span> <span class="o">=</span> <span class="n">ignored_mid_times</span><span class="p">[</span><span class="s1">&#39;t&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+
+    <span class="k">return</span> <span class="n">results</span></div>
+
+
+
+<div class="viewcode-block" id="get_individual_volumes">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.loader.html#stare_pet.starelib.loader.get_individual_volumes">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_individual_volumes</span><span class="p">(</span>
+        <span class="n">input_path</span><span class="p">,</span> <span class="n">output_path</span><span class="p">,</span> <span class="n">subject_id</span><span class="p">,</span> <span class="n">frames_to_ignore</span><span class="p">,</span> <span class="n">highest_frame</span><span class="p">,</span>
+        <span class="n">logger</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Find images, a volume for each mid-time</span>
+
+<span class="sd">    :param input_path: path to find subjects</span>
+<span class="sd">    :param output_path: path to rewrite subjects</span>
+<span class="sd">    :param subject_id: name of subject folder</span>
+<span class="sd">    :param frames_to_ignore: list of frame numbers to avoid</span>
+<span class="sd">    :param highest_frame: the highest indexed frame to include</span>
+<span class="sd">    :param logger: where to send messages</span>
+
+<span class="sd">    :return dict: key-value dict with image data</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logger</span>
+
+    <span class="n">volumes</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">image_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">input_path</span><span class="p">)</span> <span class="o">/</span> <span class="n">subject_id</span> <span class="o">/</span> <span class="s2">&quot;moco&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">image_dir</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">image_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">input_path</span><span class="p">)</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">&quot;</span> <span class="o">/</span> <span class="s2">&quot;moco&quot;</span>
+    <span class="n">orig_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;orig&quot;</span>
+    <span class="n">orig_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">pattern</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;</span><span class="si">{subject}</span><span class="s2">.*.hdr&quot;</span><span class="p">,</span> <span class="s2">&quot;*.nii&quot;</span><span class="p">,</span> <span class="s2">&quot;*.nii.gz&quot;</span><span class="p">,</span> <span class="p">]:</span>
+        <span class="n">actual_pattern</span> <span class="o">=</span> <span class="n">pattern</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">subject</span><span class="o">=</span><span class="n">subject_id</span><span class="p">)</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">img_file</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">image_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">actual_pattern</span><span class="p">)):</span>
+            <span class="c1"># Check for named frame numbers, just to warn about misunderstanding</span>
+            <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[._-](\d+)[._-]&quot;</span><span class="p">,</span> <span class="n">img_file</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">match</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Skipping unnumbered file &#39;</span><span class="si">{</span><span class="n">img_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="n">match</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span> <span class="o">!=</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;Image numbering does not match sort order.&quot;</span><span class="p">)</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  &#39;</span><span class="si">{</span><span class="n">img_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39; &quot;</span>
+                               <span class="sa">f</span><span class="s2">&quot;is the </span><span class="si">{</span><span class="n">ordinal</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="si">}</span><span class="s2"> file, &quot;</span>
+                               <span class="sa">f</span><span class="s2">&quot;but #</span><span class="si">{</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;stare_pet uses sort ordering, #</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+            <span class="c1"># Store the image if it is not to be ignored.</span>
+            <span class="k">if</span> <span class="p">(</span>
+                    <span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="ow">in</span> <span class="n">frames_to_ignore</span><span class="p">)</span> <span class="ow">or</span>
+                    <span class="p">((</span><span class="n">highest_frame</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&gt;</span> <span class="n">highest_frame</span><span class="p">))</span>
+            <span class="p">):</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Frame </span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> exists, and will be ignored.&quot;</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Reading volume &#39;</span><span class="si">{</span><span class="n">img_file</span><span class="si">}</span><span class="s2">&#39; as frame </span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">img_file</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  frame </span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> is shaped &quot;</span>
+                         <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;n/a&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">img</span><span class="w"> </span><span class="ow">is</span><span class="w"> </span><span class="kc">None</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">img</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="c1"># No matter the original image format, we will save our own</span>
+            <span class="c1"># copy of each image as a Nifti1 nii.gz for consistency</span>
+            <span class="c1"># throughout the pipeline.</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">:</span>
+                <span class="n">nifti_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span>
+                    <span class="n">img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">()[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">img</span><span class="o">.</span><span class="n">affine</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">nifti_img</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span>
+                    <span class="n">img</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">(),</span> <span class="n">img</span><span class="o">.</span><span class="n">affine</span>
+                <span class="p">)</span>
+            <span class="n">nifti_img</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">set_xyzt_units</span><span class="p">(</span><span class="s2">&quot;mm&quot;</span><span class="p">,</span> <span class="s2">&quot;sec&quot;</span><span class="p">)</span>
+            <span class="n">nifti_file</span> <span class="o">=</span> <span class="n">orig_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">subject_id</span><span class="si">}</span><span class="s2">_orig_</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">.nii.gz&quot;</span>
+            <span class="n">nib</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">nifti_img</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">nifti_file</span><span class="p">))</span>
+            <span class="n">volumes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">StareVolume</span><span class="p">(</span>
+                <span class="n">nifti</span><span class="o">=</span><span class="n">nifti_img</span><span class="p">,</span>
+                <span class="n">path</span><span class="o">=</span><span class="n">nifti_file</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span>
+                <span class="n">filename</span><span class="o">=</span><span class="n">nifti_file</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                <span class="n">prefix</span><span class="o">=</span><span class="s2">&quot;orig&quot;</span><span class="p">,</span>
+                <span class="n">frame</span><span class="o">=</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="n">usable</span><span class="o">=</span><span class="p">(</span>
+                        <span class="p">((</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">frames_to_ignore</span><span class="p">)</span>
+                        <span class="ow">and</span>
+                        <span class="p">((</span><span class="n">highest_frame</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">or</span> <span class="p">((</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">highest_frame</span><span class="p">))</span>
+                <span class="p">),</span>
+            <span class="p">))</span>
+            <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+
+    <span class="c1"># Return all the volumes, including any skipped one(s)</span>
+    <span class="k">return</span> <span class="n">volumes</span></div>
+
+
+
+<div class="viewcode-block" id="get_4D_data">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.loader.html#stare_pet.starelib.loader.get_4D_data">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_4D_data</span><span class="p">(</span>
+        <span class="n">img_file</span><span class="p">,</span> <span class="n">output_path</span><span class="p">,</span> <span class="n">subject_id</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span>
+        <span class="n">ignored_volumes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">highest_volume</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Find images, a volume for each mid-time</span>
+
+<span class="sd">    :param img_file: path to a 4D image file</span>
+<span class="sd">    :param output_path: path to rewrite subjects</span>
+<span class="sd">    :param subject_id: name of subject folder</span>
+<span class="sd">    :param section: report section for adding lines to the report</span>
+<span class="sd">    :param list ignored_volumes: a list of volumes to pass over and not save</span>
+<span class="sd">    :param int highest_volume: a maximum index to include</span>
+<span class="sd">    :param logger: where to send messages</span>
+
+<span class="sd">    :return dict: key-value dict with image data</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">&quot;STARE&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logger</span>
+
+    <span class="c1"># There&#39;s one 4D image to load and break up.</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Reading 4d image &#39;</span><span class="si">{</span><span class="n">img_file</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+    <span class="n">combined_image</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="o">.</span><span class="n">from_filename</span><span class="p">(</span><span class="n">img_file</span><span class="p">)</span>
+    <span class="n">original_shape</span> <span class="o">=</span> <span class="n">combined_image</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  image contains </span><span class="si">{</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2"> volumes.&quot;</span><span class="p">)</span>
+    <span class="n">too_late_volumes</span> <span class="o">=</span> <span class="p">[</span><span class="n">v</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+                        <span class="k">if</span> <span class="p">((</span><span class="n">highest_volume</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">v</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&gt;</span> <span class="n">highest_volume</span><span class="p">))]</span>
+    <span class="n">ignored_volumes</span> <span class="o">=</span> <span class="p">[]</span> <span class="k">if</span> <span class="n">ignored_volumes</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">ignored_volumes</span>
+
+    <span class="c1"># Split the 4d data out into separate volumes.</span>
+    <span class="n">volumes</span> <span class="o">=</span> <span class="n">explode_4d_into_volumes</span><span class="p">(</span>
+        <span class="n">combined_image</span><span class="p">,</span> <span class="n">output_path</span> <span class="o">/</span> <span class="s2">&quot;orig&quot;</span><span class="p">,</span>
+        <span class="n">name_template</span><span class="o">=</span><span class="n">subject_id</span> <span class="o">+</span> <span class="s2">&quot;_orig_</span><span class="si">{:02d}</span><span class="s2">.nii.gz&quot;</span><span class="p">,</span>
+        <span class="n">ignored_volumes</span><span class="o">=</span><span class="n">ignored_volumes</span> <span class="o">+</span> <span class="n">too_late_volumes</span><span class="p">,</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+    <span class="p">)</span>
+
+    <span class="n">section</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Loaded PET data from &lt;code&gt;&#39;</span><span class="si">{</span><span class="n">img_file</span><span class="si">}</span><span class="s2">&#39;&lt;/code&gt;. &quot;</span>
+                     <span class="sa">f</span><span class="s2">&quot;It contained </span><span class="si">{</span><span class="n">original_shape</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2"> volumes, &quot;</span>
+                     <span class="sa">f</span><span class="s2">&quot;each shaped </span><span class="si">{</span><span class="n">combined_image</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2">. &quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">combined_image</span><span class="p">,</span> <span class="n">volumes</span></div>
+
+
+
+<div class="viewcode-block" id="gather_data">
+<a class="viewcode-back" href="../../../_autosummary/stare_pet.starelib.loader.html#stare_pet.starelib.loader.gather_data">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">gather_data</span><span class="p">(</span><span class="n">results</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; Manage the gathering of all input data on disk &quot;&quot;&quot;</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">logger</span>
+    <span class="n">rpt_sect</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">report</span><span class="o">.</span><span class="n">begin_section</span><span class="p">(</span><span class="s2">&quot;Gather Data&quot;</span><span class="p">)</span>
+    <span class="n">issued_command</span> <span class="o">=</span> <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">)</span>
+    <span class="c1"># Keep track of arguments we set to defaults because they weren&#39;t specified</span>
+    <span class="n">implemented_defaults</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">calculated_paths</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="nb">dir</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="p">):</span>
+        <span class="k">if</span> <span class="p">(</span>
+                <span class="ow">not</span> <span class="n">arg</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;_&quot;</span><span class="p">)</span> <span class="ow">and</span>
+                <span class="n">arg</span> <span class="o">!=</span> <span class="s2">&quot;subject&quot;</span> <span class="ow">and</span>
+                <span class="p">(</span><span class="s2">&quot;--&quot;</span> <span class="o">+</span> <span class="n">arg</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;_&quot;</span><span class="p">,</span> <span class="s2">&quot;-&quot;</span><span class="p">))</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span>
+        <span class="p">):</span>
+            <span class="k">if</span> <span class="s2">&quot;path&quot;</span> <span class="ow">in</span> <span class="n">arg</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">arg</span> <span class="o">==</span> <span class="s2">&quot;subject_path&quot;</span><span class="p">:</span>
+                    <span class="n">verb_phrase</span> <span class="o">=</span> <span class="s2">&quot;reading from&quot;</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">verb_phrase</span> <span class="o">=</span> <span class="s2">&quot;writing to&quot;</span>
+                <span class="n">calculated_paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">arg</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">verb_phrase</span><span class="si">}</span><span class="s2"> &#39;</span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="p">,</span><span class="w"> </span><span class="n">arg</span><span class="p">)</span><span class="si">}</span><span class="s2">&#39;&quot;</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">implemented_defaults</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">arg</span><span class="si">}</span><span class="s2"> set to &#39;</span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="p">,</span><span class="w"> </span><span class="n">arg</span><span class="p">)</span><span class="si">}</span><span class="s2">&#39;&quot;</span>
+                <span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">report</span><span class="o">.</span><span class="n">app_version</span><span class="si">}</span><span class="s2"> &quot;</span>
+                 <span class="sa">f</span><span class="s2">&quot;is running with these arguments.&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">vars</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">spaces</span> <span class="o">=</span> <span class="s2">&quot; &quot;</span> <span class="o">*</span> <span class="p">(</span><span class="mi">23</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">k</span><span class="p">))</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  &#39;</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">&#39;</span><span class="si">{</span><span class="n">spaces</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;The command issued: &#39;</span><span class="si">{</span><span class="n">issued_command</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">default_line</span> <span class="ow">in</span> <span class="n">implemented_defaults</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">default_line</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">default_line</span> <span class="ow">in</span> <span class="n">calculated_paths</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">default_line</span><span class="p">)</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span>
+        <span class="s2">&quot;The stare_pet command executed:&lt;br /&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;&lt;pre&gt;&quot;</span><span class="p">,</span>
+        <span class="n">issued_command</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;--&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="se">\\\n</span><span class="s2">--&quot;</span><span class="p">),</span>
+        <span class="s2">&quot;&lt;/pre&gt;&quot;</span><span class="p">,</span>
+    <span class="p">]))</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span>
+        <span class="s2">&quot;Unspecified variables were set to defaults:&lt;br /&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;&lt;pre&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">implemented_defaults</span><span class="p">),</span>
+        <span class="s2">&quot;&lt;/pre&gt;&quot;</span><span class="p">,</span>
+    <span class="p">]))</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span>
+        <span class="s2">&quot;Default locations for paths were used:&lt;br /&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;&lt;pre&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">calculated_paths</span><span class="p">),</span>
+        <span class="s2">&quot;&lt;/pre&gt;&quot;</span><span class="p">,</span>
+    <span class="p">]))</span>
+
+    <span class="c1"># Assume everything&#39;s good until we encounter a problem.</span>
+    <span class="n">ok_to_run</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span>
+
+    <span class="c1"># Determine subject_dir for reading input</span>
+    <span class="n">subject_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">input_path</span><span class="p">)</span> <span class="o">/</span> <span class="n">args</span><span class="o">.</span><span class="n">subject</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">subject_dir</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+        <span class="n">subject_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">input_path</span><span class="p">)</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">&quot;</span>
+
+    <span class="c1"># Read PET TAC data</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">get_tacs</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+    <span class="c1"># full_tacs, tacs, tacs_file = get_tacs(results.args, logger)</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">tacs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;Failed to load TACs&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">failed_file</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">source_tacs_path</span><span class="p">:</span>
+            <span class="c1"># list of attempted files if none were found</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  tried &#39;</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">failed_file</span><span class="p">)</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+        <span class="n">ok_to_run</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">regions</span><span class="p">):</span>
+            <span class="n">dropped_regions</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">args</span><span class="o">.</span><span class="n">regions</span>
+                               <span class="k">if</span> <span class="n">r</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;Specified regions were NOT found in the TACs:&quot;</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">region</span> <span class="ow">in</span> <span class="n">dropped_regions</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   </span><span class="si">{</span><span class="n">region</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Running with </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="s2"> regions:&quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;    [</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">)</span>
+        <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="s2">&quot;Loaded TACs from &quot;</span> 
+                          <span class="sa">f</span><span class="s2">&quot;&lt;code&gt;&#39;</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">source_tacs_path</span><span class="p">)</span><span class="si">}</span><span class="s2">&#39;&lt;/code&gt;. &quot;</span>
+                          <span class="sa">f</span><span class="s2">&quot;Using </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">tacs</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="s2"> regions.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Find and load mid_times</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">get_mid_times</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">mid_times</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;Failed to load midtimes&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">failed_file</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">source_mid_times_path</span><span class="p">:</span>
+            <span class="c1"># list of attempted files if none are found</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  tried &#39;</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">failed_file</span><span class="p">)</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+        <span class="n">ok_to_run</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span>
+            <span class="s2">&quot;Loaded mid_times from &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;&lt;code&gt;&#39;</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">source_mid_times_path</span><span class="si">}</span><span class="s2">&#39;&lt;/code&gt;. &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;Running with </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">mid_times</span><span class="p">)</span><span class="si">}</span><span class="s2"> time points.&quot;</span>
+        <span class="p">)</span>
+
+    <span class="c1"># Get plasma data if it&#39;s available, but this is not required.</span>
+    <span class="n">plasma_tac</span><span class="p">,</span> <span class="n">plasma_file</span> <span class="o">=</span> <span class="n">get_plasma</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">plasma_tac</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;Could not find any plasma TACs.&quot;</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;STARE doesn&#39;t need plasma, but plots it if available.&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Found plasma data in &lt;code&gt;&#39;</span><span class="si">{</span><span class="n">plasma_file</span><span class="si">}</span><span class="s2">&#39;&lt;/code&gt;.&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug</span> <span class="ow">and</span> <span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">debug_path</span> <span class="o">/</span> <span class="s2">&quot;tac_plasma.pickle&quot;</span><span class="p">,</span> <span class="s2">&quot;wb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">plasma_tac</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span>
+
+    <span class="n">results</span><span class="o">.</span><span class="n">plasma_tac</span> <span class="o">=</span> <span class="n">plasma_tac</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">source_plasma_tac_file</span> <span class="o">=</span> <span class="n">plasma_file</span>
+
+    <span class="c1"># Load PET images</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;Looking for motion-corrected PET data...&quot;</span><span class="p">)</span>
+    <span class="n">pet_data_input_file</span><span class="p">,</span> <span class="n">pet_metadata_input_file</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="n">combined_image</span><span class="p">,</span> <span class="n">volumes</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+
+    <span class="c1"># The first preference is if there is already a STARE-written 4D image.</span>
+    <span class="n">cached_img_file</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_orig_4d.nii.gz&quot;</span>
+    <span class="k">if</span> <span class="n">combined_image</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cached_img_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="c1"># This image was saved with all ignored and end frames</span>
+        <span class="c1"># so here we must remove them again.</span>
+        <span class="n">pet_data_input_file</span> <span class="o">=</span> <span class="n">cached_img_file</span>
+
+    <span class="c1"># The next preference is for a user-specified 4D image</span>
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">pet_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">pet_data_input_file</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">pet_file</span><span class="p">)</span>
+
+
+    <span class="c1"># And if that doesn&#39;t exist,</span>
+    <span class="c1"># the next preference is a 4D image from the PICNIC pipeline.</span>
+    <span class="n">picnic_img_file</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">&quot;/can/not/possibly/exist&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">picnic_img_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">img</span> <span class="ow">in</span> <span class="n">subject_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_ses-*_*.nii.gz&quot;</span>
+        <span class="p">):</span>
+            <span class="c1"># There should only be one file (or none)</span>
+            <span class="c1"># It ought to be a *_moco.nii.gz or *_coreg.nii.gz</span>
+            <span class="n">picnic_img_file</span> <span class="o">=</span> <span class="n">img</span>
+    <span class="k">if</span> <span class="n">combined_image</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">picnic_img_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">pet_data_input_file</span> <span class="o">=</span> <span class="n">picnic_img_file</span>
+
+    <span class="c1"># We found a single 4D file, yay!</span>
+    <span class="k">if</span> <span class="n">pet_data_input_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">combined_image</span><span class="p">,</span> <span class="n">volumes</span> <span class="o">=</span> <span class="n">get_4D_data</span><span class="p">(</span>
+            <span class="n">pet_data_input_file</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">output_path</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span> <span class="n">rpt_sect</span><span class="p">,</span>
+            <span class="n">ignored_volumes</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">ignore_frames</span><span class="p">,</span>
+            <span class="n">highest_volume</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">latest_usable_volume</span><span class="p">,</span>
+            <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+        <span class="p">)</span>
+        <span class="n">sidecar_filename</span> <span class="o">=</span> <span class="n">pet_data_input_file</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.nii.gz&quot;</span><span class="p">,</span> <span class="s2">&quot;.json&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">pet_data_input_file</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="n">sidecar_filename</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">pet_metadata_input_file</span> <span class="o">=</span> <span class="n">pet_data_input_file</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="n">sidecar_filename</span>
+            <span class="n">pet_metadata</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">pet_metadata_input_file</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+            <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">pet_units</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">input_pet_units</span> <span class="o">=</span> <span class="n">pet_metadata</span><span class="p">[</span><span class="s1">&#39;Units&#39;</span><span class="p">]</span>  <span class="c1"># &quot;Bq/mL&quot; in ds004513</span>
+            <span class="k">elif</span> <span class="n">args</span><span class="o">.</span><span class="n">pet_units</span> <span class="o">==</span> <span class="s1">&#39;&#39;</span><span class="p">:</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">input_pet_units</span> <span class="o">=</span> <span class="n">pet_metadata</span><span class="p">[</span><span class="s1">&#39;Units&#39;</span><span class="p">]</span>
+            <span class="k">elif</span> <span class="n">args</span><span class="o">.</span><span class="n">pet_units</span> <span class="o">==</span> <span class="n">pet_metadata</span><span class="p">[</span><span class="s1">&#39;Units&#39;</span><span class="p">]:</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">input_pet_units</span> <span class="o">=</span> <span class="n">pet_metadata</span><span class="p">[</span><span class="s1">&#39;Units&#39;</span><span class="p">]</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Conflicting units - trust the user and override</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;WARNING!!! &quot;</span>
+                               <span class="sa">f</span><span class="s2">&quot;The json sidecar &#39;</span><span class="si">{</span><span class="n">sidecar_filename</span><span class="si">}</span><span class="s2">&#39; &quot;</span>
+                               <span class="sa">f</span><span class="s2">&quot;specifies &#39;</span><span class="si">{</span><span class="n">pet_metadata</span><span class="p">[</span><span class="s1">&#39;Units&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&#39; units, &quot;</span>
+                               <span class="sa">f</span><span class="s2">&quot;but the command line option &quot;</span>
+                               <span class="sa">f</span><span class="s2">&quot;&#39;--pet-units </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">pet_units</span><span class="si">}</span><span class="s2">&#39; was also &quot;</span>
+                               <span class="s2">&quot;specified. Using the command line option.&quot;</span><span class="p">)</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">input_pet_units</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">pet_units</span>
+
+    <span class="c1"># Older FDG data are saved as one Analyze volume per time point.</span>
+    <span class="c1"># Newer data are saved as a single 4D nifti image.</span>
+    <span class="c1"># Future data will be BIDS-compliant.</span>
+    <span class="c1"># We need to support all of these, and also allow for PVC correction</span>
+    <span class="c1"># of individual volumes later.</span>
+    <span class="n">moco_path</span> <span class="o">=</span> <span class="n">subject_dir</span> <span class="o">/</span> <span class="s2">&quot;moco&quot;</span>
+    <span class="n">moco_images</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">moco_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">&quot;*.hdr&quot;</span><span class="p">))</span>
+    <span class="n">moco_images</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">moco_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">&quot;*.nii&quot;</span><span class="p">)))</span>
+    <span class="n">moco_images</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">moco_path</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">&quot;*.nii.gz&quot;</span><span class="p">)))</span>
+    <span class="k">if</span> <span class="n">combined_image</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">moco_images</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="c1"># We can load a bunch of volumes.</span>
+        <span class="n">volumes</span> <span class="o">=</span> <span class="n">get_individual_volumes</span><span class="p">(</span>
+            <span class="n">args</span><span class="o">.</span><span class="n">input_path</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">output_path</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+            <span class="n">args</span><span class="o">.</span><span class="n">ignore_frames</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">latest_usable_volume</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+        <span class="p">)</span>
+        <span class="c1"># Collect all the 3d image data into a single 4d structure.</span>
+        <span class="n">alerts</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">combined_image</span> <span class="o">=</span> <span class="n">combine_volumes_into_4d</span><span class="p">(</span>
+            <span class="n">volumes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_orig_4d.nii.gz&quot;</span><span class="p">,</span>
+            <span class="n">alerts</span><span class="o">=</span><span class="n">alerts</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+        <span class="p">)</span>
+        <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Loaded PET data from </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">moco_images</span><span class="p">)</span><span class="si">}</span><span class="s2"> moco files.&quot;</span>
+                          <span class="sa">f</span><span class="s2">&quot; They contained </span><span class="si">{</span><span class="n">combined_image</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2"> volumes, &quot;</span>
+                          <span class="sa">f</span><span class="s2">&quot;each shaped </span><span class="si">{</span><span class="n">combined_image</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">alert</span> <span class="ow">in</span> <span class="n">alerts</span><span class="p">:</span>
+            <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">alert</span><span class="p">,</span> <span class="n">css_class</span><span class="o">=</span><span class="s1">&#39;warning&#39;</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">combined_image</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">moco_images</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">combined_image</span><span class="p">,</span> <span class="n">volumes</span> <span class="o">=</span> <span class="n">get_4D_data</span><span class="p">(</span>
+            <span class="n">picnic_img_file</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">output_path</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span> <span class="n">rpt_sect</span><span class="p">,</span>
+            <span class="n">ignored_volumes</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">ignore_frames</span><span class="p">,</span>
+            <span class="n">highest_volume</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">latest_usable_volume</span><span class="p">,</span>
+            <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+        <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">volumes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;Failed to load PET image data&quot;</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;Try specifying a 4D image with the --pet-file option.&quot;</span><span class="p">)</span>
+        <span class="n">ok_to_run</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">ok_to_run</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;Unable to find sufficient data to run STARE.</span><span class="se">\n</span><span class="s2">&quot;</span>
+                     <span class="s2">&quot;See previous errors above to determine what&#39;s missing.&quot;</span><span class="p">)</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># No point continuing on</span>
+
+    <span class="c1"># Preserve original image before removing slices and cropping.</span>
+    <span class="n">mean_image</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">combined_image</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">(),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">3</span><span class="p">),</span>
+        <span class="n">affine</span><span class="o">=</span><span class="n">combined_image</span><span class="o">.</span><span class="n">affine</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">mean_image</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">set_xyzt_units</span><span class="p">(</span><span class="s2">&quot;mm&quot;</span><span class="p">,</span> <span class="s2">&quot;sec&quot;</span><span class="p">)</span>
+    <span class="n">nib</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">mean_image</span><span class="p">,</span>
+             <span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_orig_mean.nii.gz&quot;</span><span class="p">)</span>
+
+    <span class="c1"># By this point, we should have a combined 4D image of PET data</span>
+    <span class="c1"># with all volumes and slices included.</span>
+    <span class="c1"># Handle ignored frames, keeping both an original and a modified</span>
+    <span class="n">vols_to_skip</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">combined_image</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="ow">in</span> <span class="n">args</span><span class="o">.</span><span class="n">ignore_frames</span><span class="p">)</span> <span class="ow">or</span>
+            <span class="p">((</span><span class="n">args</span><span class="o">.</span><span class="n">latest_usable_volume</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">and</span>
+             <span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&gt;</span> <span class="n">args</span><span class="o">.</span><span class="n">latest_usable_volume</span><span class="p">))</span>
+        <span class="p">)</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">vols_to_skip</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">chunks</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">begin</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">skipped</span> <span class="ow">in</span> <span class="n">vols_to_skip</span><span class="p">:</span>
+            <span class="n">end</span> <span class="o">=</span> <span class="n">skipped</span>
+            <span class="k">if</span> <span class="n">end</span> <span class="o">&gt;</span> <span class="n">begin</span><span class="p">:</span>
+                <span class="n">chunks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">combined_image</span><span class="o">.</span><span class="n">slicer</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="n">begin</span><span class="p">:</span><span class="n">end</span><span class="p">])</span>
+            <span class="n">begin</span> <span class="o">=</span> <span class="n">skipped</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">combined_image</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">begin</span><span class="p">:</span>
+            <span class="n">chunks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">combined_image</span><span class="o">.</span><span class="n">slicer</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="n">begin</span><span class="p">:])</span>
+        <span class="n">cropped_image</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">concat_images</span><span class="p">(</span><span class="n">chunks</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">vols_to_skip</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">vol_str</span><span class="p">,</span> <span class="n">verb_str</span> <span class="o">=</span> <span class="s2">&quot;Volume&quot;</span><span class="p">,</span> <span class="s2">&quot;was&quot;</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">vol_str</span><span class="p">,</span> <span class="n">verb_str</span> <span class="o">=</span> <span class="s2">&quot;Volumes&quot;</span><span class="p">,</span> <span class="s2">&quot;were&quot;</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">vol_str</span><span class="si">}</span><span class="s2"> [</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">vols_to_skip</span><span class="p">])</span><span class="si">}</span><span class="s2">] &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">verb_str</span><span class="si">}</span><span class="s2"> ignored, so 4D image now contains &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">cropped_image</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2"> volumes.&quot;</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">cropped_image</span> <span class="o">=</span> <span class="n">combined_image</span>
+
+    <span class="c1"># Handle any requested axial clipping.</span>
+    <span class="c1"># if axial_slices_to_clip == zero, this will not affect the image.</span>
+    <span class="c1"># The header is updated along with the data.</span>
+    <span class="n">cropped_image</span> <span class="o">=</span> <span class="n">cropped_image</span><span class="o">.</span><span class="n">slicer</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">args</span><span class="o">.</span><span class="n">axial_slices_to_clip</span><span class="p">:,</span> <span class="p">:]</span>
+    <span class="n">nib</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">cropped_image</span><span class="p">,</span>
+             <span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_cropped_4d.nii.gz&quot;</span><span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;WROTE sub-</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_cropped_4d.nii.gz &quot;</span>
+                 <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">cropped_image</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">) to </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">output_path</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Clipped </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">axial_slices_to_clip</span><span class="si">}</span><span class="s2"> slices from &quot;</span>
+                      <span class="s2">&quot;the inferior of each PET volume taking them to &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">cropped_image</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+    <span class="c1"># cropped_volumes = [cropped_image.slicer[:, :, :, i]</span>
+    <span class="c1">#                    for i in range(cropped_image.shape[3])]</span>
+
+    <span class="c1"># PET data should be in units of &#39;mCi&#39;</span>
+    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">input_pet_units</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">pet_units</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">args</span><span class="o">.</span><span class="n">pet_units</span> <span class="o">==</span> <span class="s1">&#39;&#39;</span><span class="p">:</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">input_pet_units</span> <span class="o">=</span> <span class="s1">&#39;kBq&#39;</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">input_pet_units</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">pet_units</span>
+    <span class="n">mci_image</span> <span class="o">=</span> <span class="n">image_in_millicuries</span><span class="p">(</span>
+        <span class="n">cropped_image</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">input_pet_units</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span>
+    <span class="p">)</span>
+    <span class="n">mean_mci_image</span> <span class="o">=</span> <span class="n">nib</span><span class="o">.</span><span class="n">nifti1</span><span class="o">.</span><span class="n">Nifti1Image</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">mci_image</span><span class="o">.</span><span class="n">get_fdata</span><span class="p">(),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">3</span><span class="p">),</span>
+        <span class="n">affine</span><span class="o">=</span><span class="n">mci_image</span><span class="o">.</span><span class="n">affine</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">mean_mci_image</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">set_xyzt_units</span><span class="p">(</span><span class="s2">&quot;mm&quot;</span><span class="p">,</span> <span class="s2">&quot;sec&quot;</span><span class="p">)</span>
+    <span class="n">nib</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">mean_mci_image</span><span class="p">,</span>
+             <span class="n">args</span><span class="o">.</span><span class="n">output_path</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;sub-</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">_cropped_mean.nii.gz&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Store the relevant data to results object.</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">input_4D</span> <span class="o">=</span> <span class="n">combined_image</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">cropped_4D</span> <span class="o">=</span> <span class="n">mci_image</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">volume_images</span> <span class="o">=</span> <span class="n">volumes</span>  <span class="c1"># necessary because petpvc operates per volume</span>
+
+    <span class="n">rpt_sect</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">write_report</span><span class="p">()</span>
+
+    <span class="c1"># Check some assertions before wasting processing time</span>
+    <span class="n">num_good_vols</span> <span class="o">=</span> <span class="nb">len</span><span class="p">([</span><span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">volumes</span> <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">usable</span><span class="p">])</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">mid_times</span><span class="p">)</span> <span class="o">!=</span> <span class="n">num_good_vols</span><span class="p">:</span>
+        <span class="n">error_string</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">&quot;Volumes and time points must match one-to-one, but we have kept &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">num_good_vols</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">volumes</span><span class="p">)</span><span class="si">}</span><span class="s2"> volumes to match up with &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">mid_times</span><span class="p">)</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">original_mid_times</span><span class="p">)</span><span class="si">}</span><span class="s2"> &quot;</span>
+            <span class="s2">&quot;time points. This error is fatal.&quot;</span>
+        <span class="p">)</span>
+        <span class="n">rpt_sect</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">report</span><span class="o">.</span><span class="n">begin_section</span><span class="p">(</span><span class="s2">&quot;Fatal Error&quot;</span><span class="p">)</span>
+        <span class="n">rpt_sect</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">error_string</span><span class="p">)</span>
+        <span class="n">rpt_sect</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">write_report</span><span class="p">()</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">error_string</span><span class="p">)</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">write_report</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">results</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2021-2026, Mike Schmidt.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
