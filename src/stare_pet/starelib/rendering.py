@@ -1,10 +1,18 @@
 import numpy as np
-import pyvista as pv
 import nibabel as nib
 import re
 import math
 from scipy.ndimage import center_of_mass
 from pathlib import Path
+
+try:
+    import pyvista as pv
+except ImportError as e:  # pragma: no cover - depends on the install
+    raise ImportError(
+        "stare_pet.starelib.rendering needs the optional 'render' extra. "
+        "Install it with `pip install \"stare_pet[render]\"`."
+        "(or, from a checkout: `uv sync --extra render`)"
+    ) from e
 
 
 def find_clipping_threshold(stare_out_path):
@@ -297,6 +305,7 @@ def nifti_mask_to_mesh(mask_img, method="voxel", verbose=False):
 
     method : str, optional
         The method for mesh generation. Must be one of:
+
         - 'voxel': Uses thresholding to create the mesh directly from voxel values.
         - 'marching cubes': Applies the marching cubes algorithm for continuous
           surface generation. Default method is 'voxel'.

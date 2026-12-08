@@ -1,3 +1,6 @@
+Changelog
+=========
+
 This software is incomplete and untested,
 not suitable for any use outside of ongoing development,
 with no warranty whatsoever.
@@ -70,6 +73,7 @@ Version 0.7.3, 2023-12-13
 - Reworked --debug vs --verbose to be more intuitive and reasonable, I hope
 - Built a table of cluster centroids that's saved as csv.
 - Added linear slope, intercept, and area under the curve of TACs
+
 Version 0.7.0, 2023-12-11
 
 - Introduced a blob detection algorithm for calculating how concise

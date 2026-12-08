@@ -1,17 +1,17 @@
-.. py_stare_pet documentation master file, created by
-   sphinx-quickstart on Tue Dec  7 22:27:58 2021.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
-
 STARE
 =====
 
-Source-to-Target Automated Rotating Estimation (STARE)
-is described in `Bartlett, et al. 2022 <https://doi.org/10.1016/j.neuroimage.2022.118901>`_.
+Source-to-Target Automatic Rotating Estimation (STARE)
+is described in `Bartlett et al., 2022 <https://doi.org/10.1016/j.neuroimage.2022.118901>`_.
+
+This package (``stare_pet``) is a Python implementation of that method,
+version |release|.
 
 .. figure:: figures/bartlett_2022_stare_figure1.jpg
-   :width: 1024
-   :alt: Manuscript Figure 1
+   :width: 100%
+   :alt: Figure 1 from Bartlett et al., 2022
+
+   Figure 1 from Bartlett et al., 2022.
 
 Running with Docker
 -------------------
@@ -33,22 +33,22 @@ separately to run stare in a local python virtualenv.
     --ignore-frames 8 --axial-slices-to-clip 6 --verbose
 
 
-The `--user` option
+The ``--user`` option
 tells docker to build directories and write files as the user invoking the
 command (by default, docker containers write files as root), making the
 output files easier to edit/move/delete if desired.
 
-The options above assume you have PET data in `/path/to/rawdata/SUBJECT_ID/`
+The options above assume you have PET data in ``/path/to/rawdata/SUBJECT_ID/``
 and would like to save the results to
-`/path/to/derivatives/SUBJECT_ID/`. Additional options will cause stare
+``/path/to/derivatives/SUBJECT_ID/``. Additional options will cause stare
 to ignore the 8th frame and clip off
 the 6 inferior-most slices of each volume before doing vascular clustering.
-Stare always writes verbose output to a log file, but using `--verbose`
-increases the information sent to stdout. If you use `--verbose --verbose`,
+Stare always writes verbose output to a log file, but using ``--verbose``
+increases the information sent to stdout. If you use ``--verbose --verbose``,
 it will also write out masks for every cluster, even those deemed irrelevant,
-into a `debug` directory so you can look more closely at them.
+into a ``debug`` directory so you can look more closely at them.
 These and additional command-line options are documented in
-`the command line options <command_line_options.html>`_.
+:doc:`command_line_options`.
 
 The expected layout and file naming of input directories is still undocumented,
 making this software only useful for the developers at this point.
@@ -61,10 +61,6 @@ Documentation
    :caption: Contents:
 
    command_line_options
-   starelib
    classes
-
-Changelog
----------
-
+   api
    changelog

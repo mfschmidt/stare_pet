@@ -19,7 +19,7 @@ ENV TZ="America/New_York"
 RUN apt update && \
     apt install -y --no-install-recommends \
         curl wget git ca-certificates build-essential cmake \
-        python3.14 python3-pip python3-venv xvfb && \
+        python3.14 python3-pip python3-venv && \
     apt clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
@@ -52,11 +52,14 @@ RUN cd /opt/ && \
 
 # STARE code is already downloaded/pulled to get this Dockerfile
 COPY src /opt/stare_pet/src
-COPY pyproject.toml README.md /opt/stare_pet/
+COPY pyproject.toml README.md uv.lock /opt/stare_pet/
 # Or RUN git clone https://github.com/mfschmidt/stare_pet.git
 
+# --no-dev skips the dev group, and optional extras (render, notebook) are not
+# installed unless requested, so pyvista/vtk/trame stay out of the image.
+# xvfb was dropped from apt above for the same reason: only pyvista used it.
 WORKDIR /opt/stare_pet
-RUN uv lock && uv sync --frozen --no-dev
+RUN uv sync --locked --no-dev
 ENV PATH="/opt/stare_pet/.venv/bin:$PATH"
 
 ENTRYPOINT ["python3", "/opt/stare_pet/.venv/bin/stare"]
