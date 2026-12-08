@@ -59,7 +59,7 @@ COPY pyproject.toml README.md /opt/stare_pet/
 # installed unless requested, so pyvista/vtk/trame stay out of the image.
 # xvfb was dropped from apt above for the same reason: only pyvista used it.
 WORKDIR /opt/stare_pet
-RUN uv lock && uv sync --frozen --no-dev
+RUN uv sync --locked --no-dev
 ENV PATH="/opt/stare_pet/.venv/bin:$PATH"
 
 ENTRYPOINT ["python3", "/opt/stare_pet/.venv/bin/stare"]
