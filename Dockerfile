@@ -52,7 +52,7 @@ RUN cd /opt/ && \
 
 # STARE code is already downloaded/pulled to get this Dockerfile
 COPY src /opt/stare_pet/src
-COPY pyproject.toml README.md /opt/stare_pet/
+COPY pyproject.toml README.md uv.lock /opt/stare_pet/
 # Or RUN git clone https://github.com/mfschmidt/stare_pet.git
 
 # --no-dev skips the dev group, and optional extras (render, notebook) are not
